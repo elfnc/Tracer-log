@@ -1,6 +1,6 @@
 import { db } from '@/db'
 import type { DesignType, Work, WorkStatus } from '@/types'
-import { capitalizeIfAllLowercase, toTitleCase } from '@/utils/textFormatter'
+import { capitalizeIfAllLowercase, toTitleCaseIfAllLowercase } from '@/utils/textFormatter'
 
 export interface CreateWorkDto {
   designType?: DesignType
@@ -43,7 +43,7 @@ export const workRepository = {
       id: crypto.randomUUID(),
       designType: dto.designType || 'R',
       rNumber: cleanRNumber,
-      customer: toTitleCase(dto.customer),
+      customer: toTitleCaseIfAllLowercase(dto.customer),
       status: dto.status,
       description: capitalizeIfAllLowercase(dto.description || ''),
       notes: (dto.notes || '').trim(),
@@ -68,7 +68,8 @@ export const workRepository = {
       ...existing,
       designType: dto.designType ?? existing.designType ?? 'R',
       rNumber: cleanRNumber,
-      customer: dto.customer !== undefined ? toTitleCase(dto.customer) : existing.customer,
+      customer:
+        dto.customer !== undefined ? toTitleCaseIfAllLowercase(dto.customer) : existing.customer,
       status: dto.status ?? existing.status,
       description:
         dto.description !== undefined

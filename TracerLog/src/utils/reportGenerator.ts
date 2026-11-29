@@ -1,7 +1,7 @@
 import { format, parseISO } from 'date-fns'
 import { id as idLocale } from 'date-fns/locale'
 import type { Work, Profile } from '@/types'
-import { toTitleCase, capitalizeIfAllLowercase } from './textFormatter.ts'
+import { toTitleCase, toTitleCaseIfAllLowercase, capitalizeIfAllLowercase } from './textFormatter.ts'
 
 export interface ReportTimeSlot {
   start: string // HH:mm
@@ -40,7 +40,7 @@ export function generateDailyReportContent(
   // Tanpa description → PREFIX-Nomor / Customer / Status
   const workLines = sortedWorks.map((w) => {
     const prefix = w.designType || 'R'
-    const customer = toTitleCase(w.customer)
+    const customer = toTitleCaseIfAllLowercase(w.customer)
     const desc = capitalizeIfAllLowercase(w.description ?? '')
     const statusFormatted = toTitleCase(w.status)
 

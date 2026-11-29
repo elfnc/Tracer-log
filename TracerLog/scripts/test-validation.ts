@@ -1,7 +1,11 @@
 import assert from 'node:assert'
 import { formatReportDateHeader, generateDailyReportContent } from '../src/utils/reportGenerator.ts'
 import { parseAndValidateBackup } from '../src/utils/backupParser.ts'
-import { toTitleCase, capitalizeIfAllLowercase } from '../src/utils/textFormatter.ts'
+import {
+  toTitleCase,
+  toTitleCaseIfAllLowercase,
+  capitalizeIfAllLowercase,
+} from '../src/utils/textFormatter.ts'
 import type { Work, Profile } from '../src/types/index.ts'
 
 console.log('🧪 Starting Critical Validation & Unit Tests for Day 6...\n')
@@ -62,8 +66,8 @@ console.log('🧪 Starting Critical Validation & Unit Tests for Day 6...\n')
     'Divisi : digital printing',
     'Bagian : designer junior',
     '',
-    'R-2610240 / Gis / Revisi Selesai',
-    'R-2611138 / Gis / Progress',
+    'R-2610240 / GIS / Revisi Selesai',
+    'R-2611138 / GIS / Progress',
   ].join('\n')
 
   assert.strictEqual(report, expected)
@@ -213,9 +217,9 @@ console.log('🧪 Starting Critical Validation & Unit Tests for Day 6...\n')
     'Divisi : Digital printing',
     'Bagian : Designer junior',
     '',
-    'R-2611219 / Kharisma / Mengerjakan Produksi Rotary / Selesai',
-    'S-2611220 / Aneka / Selesai',
-    'D-2611229 / Gis / Revisi Selesai',
+    'R-2611219 / KHARISMA / Mengerjakan Produksi Rotary / Selesai',
+    'S-2611220 / ANEKA / Selesai',
+    'D-2611229 / GIS / Revisi Selesai',
   ].join('\n')
 
   assert.strictEqual(report, expected)
@@ -354,8 +358,10 @@ console.log('🧪 Starting Critical Validation & Unit Tests for Day 6...\n')
   assert.strictEqual(toTitleCase('PROGRESS'), 'Progress')
   assert.strictEqual(toTitleCase('REVISI SELESAI'), 'Revisi Selesai')
   assert.strictEqual(toTitleCase('REVISI PROGRESS'), 'Revisi Progress')
-  assert.strictEqual(toTitleCase('pt aneka jaya'), 'Pt Aneka Jaya')
-  assert.strictEqual(toTitleCase('KHARISMA'), 'Kharisma')
+  assert.strictEqual(toTitleCaseIfAllLowercase('pt aneka jaya'), 'Pt Aneka Jaya')
+  assert.strictEqual(toTitleCaseIfAllLowercase('kharisma'), 'Kharisma')
+  assert.strictEqual(toTitleCaseIfAllLowercase('KHARISMA'), 'KHARISMA')
+  assert.strictEqual(toTitleCaseIfAllLowercase('GIS'), 'GIS')
   console.log('  ✅ Passed: Lowercase strings capitalized, existing casing preserved.')
 }
 
