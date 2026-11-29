@@ -3,6 +3,7 @@ import { ref, onMounted } from 'vue'
 import {
   ClipboardList,
   Columns3,
+  FileSpreadsheet,
   FileText,
   History,
   LayoutDashboard,
@@ -34,12 +35,15 @@ function toggleCollapse() {
   localStorage.setItem('tracerlog_sidebar_collapsed', String(isCollapsed.value))
 }
 
-const nav = [
+const taskNav = [
   { to: '/', label: 'Dashboard', icon: LayoutDashboard },
   { to: '/kanban', label: 'Kanban Board', icon: Columns3 },
   { to: '/report', label: 'Daily Report', icon: FileText },
   { to: '/history', label: 'Work History', icon: History },
-  { to: '/settings', label: 'Settings', icon: Settings },
+]
+
+const adminNav = [
+  { to: '/admin-report', label: 'Admin Report', icon: FileSpreadsheet },
 ]
 </script>
 
@@ -88,21 +92,70 @@ const nav = [
     </div>
 
     <!-- Navigation Menu Items -->
-    <nav class="flex-1 space-y-1 p-2">
-      <RouterLink
-        v-for="item in nav"
-        :key="item.to"
-        :to="item.to"
-        :title="isCollapsed ? item.label : undefined"
-        class="flex items-center rounded-[6px] text-sm font-medium text-ink-secondary transition-colors duration-150 hover:bg-primary-light hover:text-ink cursor-pointer"
-        :class="[
-          isCollapsed ? 'justify-center p-2.5' : 'gap-3 px-3 py-2',
-        ]"
-        active-class="!bg-primary-light !text-primary !font-semibold"
-      >
-        <component :is="item.icon" class="size-4.5 shrink-0" />
-        <span v-if="!isCollapsed" class="truncate">{{ item.label }}</span>
-      </RouterLink>
+    <nav class="flex-1 space-y-4 p-2 overflow-y-auto">
+      <!-- Task Management Module -->
+      <div class="space-y-1">
+        <p
+          v-if="!isCollapsed"
+          class="px-3 pb-1 text-[10px] font-semibold uppercase tracking-wider text-muted"
+        >
+          Task Management
+        </p>
+        <RouterLink
+          v-for="item in taskNav"
+          :key="item.to"
+          :to="item.to"
+          :title="isCollapsed ? item.label : undefined"
+          class="flex items-center rounded-[6px] text-sm font-medium text-ink-secondary transition-colors duration-150 hover:bg-primary-light hover:text-ink cursor-pointer"
+          :class="[
+            isCollapsed ? 'justify-center p-2.5' : 'gap-3 px-3 py-2',
+          ]"
+          active-class="!bg-primary-light !text-primary !font-semibold"
+        >
+          <component :is="item.icon" class="size-4.5 shrink-0" />
+          <span v-if="!isCollapsed" class="truncate">{{ item.label }}</span>
+        </RouterLink>
+      </div>
+
+      <!-- Admin Module -->
+      <div class="space-y-1 pt-2 border-t border-line/50">
+        <p
+          v-if="!isCollapsed"
+          class="px-3 pb-1 text-[10px] font-semibold uppercase tracking-wider text-muted"
+        >
+          Admin
+        </p>
+        <RouterLink
+          v-for="item in adminNav"
+          :key="item.to"
+          :to="item.to"
+          :title="isCollapsed ? item.label : undefined"
+          class="flex items-center rounded-[6px] text-sm font-medium text-ink-secondary transition-colors duration-150 hover:bg-primary-light hover:text-ink cursor-pointer"
+          :class="[
+            isCollapsed ? 'justify-center p-2.5' : 'gap-3 px-3 py-2',
+          ]"
+          active-class="!bg-primary-light !text-primary !font-semibold"
+        >
+          <component :is="item.icon" class="size-4.5 shrink-0" />
+          <span v-if="!isCollapsed" class="truncate">{{ item.label }}</span>
+        </RouterLink>
+      </div>
+
+      <!-- Settings -->
+      <div class="space-y-1 pt-2 border-t border-line/50">
+        <RouterLink
+          to="/settings"
+          :title="isCollapsed ? 'Settings' : undefined"
+          class="flex items-center rounded-[6px] text-sm font-medium text-ink-secondary transition-colors duration-150 hover:bg-primary-light hover:text-ink cursor-pointer"
+          :class="[
+            isCollapsed ? 'justify-center p-2.5' : 'gap-3 px-3 py-2',
+          ]"
+          active-class="!bg-primary-light !text-primary !font-semibold"
+        >
+          <Settings class="size-4.5 shrink-0" />
+          <span v-if="!isCollapsed" class="truncate">Settings</span>
+        </RouterLink>
+      </div>
     </nav>
 
     <!-- Bottom Section: Profile Preview & Theme Toggle -->

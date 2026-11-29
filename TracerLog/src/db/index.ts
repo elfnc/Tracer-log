@@ -1,10 +1,12 @@
 import Dexie, { type EntityTable } from 'dexie'
 import type { Work, Profile, DailyReport } from '@/types'
+import type { AdminReport } from '@/modules/admin-report/types/admin-report.types'
 
 export class TracerLogDatabase extends Dexie {
   works!: EntityTable<Work, 'id'>
   profiles!: EntityTable<Profile, 'id'>
   dailyReports!: EntityTable<DailyReport, 'id'>
+  adminReports!: EntityTable<AdminReport, 'id'>
 
   constructor() {
     super('tracerlog_db')
@@ -15,16 +17,29 @@ export class TracerLogDatabase extends Dexie {
     })
 
     // v2: tambah field description ke Work
-    this.version(2).stores({
+    this.version(2)
+      .stores({
+        works: 'id, rNumber, customer, status, workDate, createdAt, updatedAt',
+        profiles: 'id',
+        dailyReports: 'id, reportDate, createdAt',
+      })
+      .upgrade((tx) => {
+        return tx
+          .table('works')
+          .toCollection()
+          .modify((work) => {
+            if (work.description === undefined) {
+              work.description = ''
+            }
+          })
+      })
+
+    // v3: tambah table adminReports untuk modul Admin Report Generator
+    this.version(3).stores({
       works: 'id, rNumber, customer, status, workDate, createdAt, updatedAt',
       profiles: 'id',
       dailyReports: 'id, reportDate, createdAt',
-    }).upgrade(tx => {
-      return tx.table('works').toCollection().modify(work => {
-        if (work.description === undefined) {
-          work.description = ''
-        }
-      })
+      adminReports: 'id, reportDate, createdAt, updatedAt',
     })
   }
 }

@@ -1,5 +1,5 @@
 
-# TracerLog — TODO
+# DailyLog — TODO
 
 > Personal Worklog & Daily Report Generator
 >
@@ -290,127 +290,394 @@
 
 ---
 
-## Future Project — Design Order Report
 
-> Admin-oriented report system for Rotary & Digital Printing Design Orders.
+---
+
+## Daily Report Enhancement — Image Report & WhatsApp Sharing
+
+> Generate visual daily report as PNG and share it directly through supported apps.
 >
-> Status: Backlog
-> Priority: After TracerLog MVP
+> Status: High Priority
 
-### Design Order Management
-
-#### Data Layer
-- [ ] Define DesignOrder interface
-- [ ] Define design order status type
-- [ ] Setup design_orders table in Dexie
-- [ ] Create design order repository
-- [ ] Create design order store
-
-#### Design Order CRUD
-- [ ] Create Add Design Order form
-- [ ] Input design number
-- [ ] Input customer name
-- [ ] Input designer name
-- [ ] Select design type (Rotary / Digital)
-- [ ] Select design date
-- [ ] Upload design image
-- [ ] Add progress status
-- [ ] Implement create design order
-- [ ] Implement edit design order
-- [ ] Implement delete design order
-- [ ] Add form validation
-- [ ] Add confirmation dialog for delete
-
-### Design Order Table
-
-#### Table Layout
-- [ ] Create Design Order table layout
-- [ ] Display design image thumbnail
-- [ ] Display customer name
-- [ ] Display design number
-- [ ] Display designer name
-- [ ] Display design type
-- [ ] Display progress status
-- [ ] Display design date
-- [ ] Add empty state
-- [ ] Add loading / error state where applicable
-
-#### Table Interaction
-- [ ] Implement search by design number
-- [ ] Implement search by customer
-- [ ] Implement search by designer
-- [ ] Add filter by design type (Rotary / Digital)
-- [ ] Add filter by progress status
-- [ ] Add date filter
-- [ ] Open design order detail
-- [ ] Edit design order from table
-
-### Design Order Report Generator
-
-#### Report Data
-- [ ] Define DesignOrderReport interface
-- [ ] Implement report generation logic
-- [ ] Filter design orders by selected date
-- [ ] Calculate total design count
-- [ ] Generate customer list
-- [ ] Group report data by customer where applicable
-- [ ] Format date in Indonesian
+### Report Image Generator
 
 #### Report Template
-- [ ] Implement report header
-- [ ] Display report date
-- [ ] Display total design count
-- [ ] Generate customer list
-- [ ] Validate output against company report format
+- [ ] Create dedicated image report template
+- [ ] Design report card layout based on DailyLog color palette
+- [ ] Use Plus Jakarta Sans typography
+- [ ] Display report title
+- [ ] Display report date in Indonesian
+- [ ] Display employee profile
+- [ ] Display total work count
+- [ ] Display work status summary
+- [ ] Display work detail list (R- OR R# OR S- OR S# OR D- OR D# / customer / deskripsi pekerjaan (jika diisi user) / status)
+- [ ] Add DailyLog branding / footer
+- [ ] Support dynamic report content
+- [ ] Handle long work lists
+- [ ] Handle empty report
+- [ ] Ensure layout consistency across different report sizes
 
-#### Report UI
-- [ ] Create date picker
-- [ ] Create report preview
-- [ ] Create Copy Report button
-- [ ] Implement clipboard functionality
-- [ ] Show copy success feedback
-- [ ] Implement save report
-- [ ] Implement report history
-- [ ] Implement regenerate report
+### Task Image Attachments
 
-#### Report Format Validation
-- [ ] Validate weekday formatting
-- [ ] Validate date formatting
-- [ ] Validate total design count
-- [ ] Validate customer list formatting
-- [ ] Validate line break formatting
-- [ ] Validate report output against company format
+- [ ] Add image upload to Work Detail
+- [ ] Support multiple images per task
+- [ ] Generate image previews
+- [ ] Display thumbnails beside task details
+- [ ] Implement image preview modal
+- [ ] Implement image deletion
+- [ ] Store image files locally using IndexedDB (Dexie)
+- [ ] Associate images with their respective work ID
+- [ ] Persist attachments after browser refresh
+- [ ] Validate file type and file size
+- [ ] Ensure attachments are not uploaded to external servers
+- [ ] Handle attachment cleanup when a work is deleted
 
-### Data Management
+### Image Generation
 
-- [ ] Implement design order history
-- [ ] Add import from Excel
-- [ ] Add export to Excel
-- [ ] Persist design order data to IndexedDB
-- [ ] Test image persistence
-- [ ] Test data persistence after browser refresh
+- [ ] Install html-to-image library
+- [ ] Create report image generation utility
+- [ ] Convert report template to PNG
+- [ ] Generate high-resolution image
+- [ ] Implement image preview
+- [ ] Implement download report image
+- [ ] Generate filename based on report date
+- [ ] Handle image generation errors
+
+### WhatsApp Sharing
+
+- [ ] Implement native image sharing via Web Share API
+- [ ] Check file sharing support using navigator.canShare()
+- [ ] Share generated PNG through native share sheet
+- [ ] Add WhatsApp as share destination when available
+- [ ] Allow user to select WhatsApp group manually
+- [ ] Add fallback to download PNG when file sharing is unsupported
+- [ ] Keep existing Copy Report Text functionality
+- [ ] Allow sharing text report separately
+
+### Daily Report UI Enhancement
+
+- [ ] Add Generate Image button
+- [ ] Add image preview modal
+- [ ] Add Download Image button
+- [ ] Add Share to WhatsApp button
+- [ ] Add Copy Text button
+- [ ] Add regenerate image action
+- [ ] Show loading state during image generation
+- [ ] Show success/error feedback
 
 ### Testing
 
-- [ ] Test create design order
-- [ ] Test edit design order
-- [ ] Test delete design order
-- [ ] Test image upload
-- [ ] Test search and filters
-- [ ] Test report generation
-- [ ] Test clipboard copy
-- [ ] Test report history
-- [ ] Test browser refresh persistence
-- [ ] Test responsive layout
-- [ ] Test duplicate design order handling
+- [ ] Test PNG generation
+- [ ] Test image quality and resolution
+- [ ] Test short report layout
+- [ ] Test long report layout
+- [ ] Test image with multiple work statuses
+- [ ] Test image with long customer names
+- [ ] Test download functionality
+- [ ] Test Web Share API on supported mobile browsers
+- [ ] Test WhatsApp sharing flow
+- [ ] Test unsupported browser fallback
+- [ ] Test image generation after report regeneration
 
 ### Critical Validation
 
-- [ ] Total design count matches filtered data
-- [ ] Report only includes design orders from selected date
-- [ ] Customer list matches report data
-- [ ] Rotary and Digital orders are handled correctly
-- [ ] Report output follows company format
-- [ ] No duplicate design orders caused by repeated actions
+- [ ] Image report data matches text report
+- [ ] No internal work notes appear in image
+- [ ] Report date matches selected date
+- [ ] Employee profile matches current settings
+- [ ] Total work count matches report data
+- [ ] Work status summary is accurate
+- [ ] No missing or duplicated work entries
+- [ ] Image is readable when viewed in WhatsApp
+- [ ] Text report remains functional independently of image report
 
 ---
+
+---
+
+## Admin Report Generator — WhatsApp Import & Consolidation
+
+> Import, parse, review, and consolidate daily reports from multiple designers into one standardized company report.
+>
+> Status: Backlog
+
+### Day 1 — Admin Report Foundation
+
+#### Module Setup
+- [x] Create Admin Report Generator page
+- [x] Add Admin Report navigation
+- [x] Create dedicated admin report layout
+- [x] Define AdminReport interface
+- [x] Define DesignerReport interface
+- [x] Define AdminTask interface
+- [x] Define parsing result types
+- [x] Define parsing warning types
+- [x] Setup admin_reports table in Dexie
+- [x] Create admin report repository
+- [x] Create admin report store
+- [x] Implement report date selection
+- [x] Use admin-selected date as default report date
+
+#### Report Data Structure
+- [x] Store report date
+- [x] Store imported raw messages
+- [x] Store parsed designer reports
+- [x] Store designer identity
+- [x] Store task details
+- [x] Store parsing warnings
+- [x] Store parsing validation status
+- [x] Store final generated report content
+- [x] Support multiple designers in one report
+
+---
+
+### Day 2 — WhatsApp Text Import
+
+#### Import Interface
+- [ ] Create WhatsApp text import page
+- [ ] Create raw text textarea
+- [ ] Add paste text action
+- [ ] Add clear imported text action
+- [ ] Add import instructions
+- [ ] Display imported character count
+- [ ] Display detected message count
+- [ ] Add parse report button
+- [ ] Handle empty input
+- [ ] Handle invalid input
+
+#### Import Processing
+- [ ] Preserve original imported text
+- [ ] Normalize line endings
+- [ ] Normalize whitespace
+- [ ] Remove unnecessary empty lines
+- [ ] Split text into logical report blocks
+- [ ] Detect multiple designer reports
+- [ ] Preserve original text for debugging and correction
+
+---
+
+### Day 3 — Flexible WhatsApp Parser
+
+#### Designer Detection
+- [ ] Detect designer name from `Nama:` metadata
+- [ ] Detect standalone designer name
+- [ ] Support reports without profile metadata
+- [ ] Support multiple designer formats
+- [ ] Detect report boundaries
+- [ ] Handle designer names with multiple words
+- [ ] Handle inconsistent capitalization
+
+#### Report Metadata Parsing
+- [ ] Parse report date
+- [ ] Parse report time range
+- [ ] Parse division
+- [ ] Parse position
+- [ ] Support missing metadata
+- [ ] Apply admin-selected date when imported report has no date
+- [ ] Detect explicit date mismatch
+- [ ] Flag date mismatch for manual review
+
+#### Task Parsing
+- [ ] Detect R# job numbers
+- [ ] Detect R- job numbers
+- [ ] Detect S# job numbers
+- [ ] Detect S- job numbers
+- [ ] Detect D# job numbers
+- [ ] Detect D- job numbers
+- [ ] Normalize job number separators
+- [ ] Parse customer name
+- [ ] Parse task description when available
+- [ ] Parse task status
+- [ ] Support tasks with different text separators
+- [ ] Support tasks with and without bullet points
+- [ ] Handle inconsistent spacing
+- [ ] Handle uppercase and lowercase text
+
+#### Status Normalization
+- [ ] Normalize SELESAI to completed
+- [ ] Normalize PROGRESS to progress
+- [ ] Normalize common progress variations
+- [ ] Detect REVISI SELESAI
+- [ ] Detect REVISI PROGRESS
+- [ ] Flag unrecognized status
+- [ ] Preserve original status text
+
+---
+
+### Day 4 — Validation & Review
+
+#### Parsing Validation
+- [ ] Detect missing designer name
+- [ ] Detect missing job number
+- [ ] Detect missing customer name
+- [ ] Detect missing task status
+- [ ] Detect unrecognized task format
+- [ ] Detect duplicate job numbers
+- [ ] Detect conflicting task statuses
+- [ ] Detect explicit date mismatch
+- [ ] Generate parsing warnings
+- [ ] Mark uncertain parsing results for review
+- [ ] Preserve unrecognized lines instead of silently discarding them
+
+#### Review Interface
+- [ ] Create parsing result summary
+- [ ] Display total detected designers
+- [ ] Display total detected tasks
+- [ ] Display valid task count
+- [ ] Display tasks requiring review
+- [ ] Display parsing errors
+- [ ] Create designer report preview cards
+- [ ] Allow editing designer names
+- [ ] Allow editing task details
+- [ ] Allow editing customer names
+- [ ] Allow editing task statuses
+- [ ] Allow editing job numbers
+- [ ] Allow deleting incorrect entries
+- [ ] Allow adding missing tasks manually
+- [ ] Allow moving tasks between designers
+- [ ] Allow reviewing original imported text
+- [ ] Allow re-parsing imported text
+- [ ] Prevent generation when critical errors remain
+
+---
+
+### Day 5 — Report Consolidation
+
+#### Designer Grouping
+- [ ] Group tasks by designer
+- [ ] Preserve designer order from imported messages
+- [ ] Support multiple tasks per designer
+- [ ] Support designer reports without task descriptions
+- [ ] Merge repeated designer entries when appropriate
+- [ ] Prevent accidental merging of different designers
+
+#### Report Formatting
+- [ ] Create standardized company report template
+- [ ] Generate report title
+- [ ] Generate Indonesian report date
+- [ ] Generate automatic designer numbering
+- [ ] Display designer names
+- [ ] Display task descriptions when available
+- [ ] Display task list
+- [ ] Normalize job number format
+- [ ] Normalize customer name formatting
+- [ ] Normalize task status formatting
+- [ ] Preserve original task meaning
+- [ ] Support designers with no valid tasks
+- [ ] Handle long reports
+- [ ] Handle empty reports
+
+#### Output Example
+- [ ] Match company report format
+- [ ] Validate designer numbering
+- [ ] Validate task ordering
+- [ ] Validate line breaks
+- [ ] Validate task status output
+- [ ] Validate report date
+- [ ] Generate plain text output
+
+---
+
+### Day 6 — Report Management & Persistence
+
+#### Admin Report Management
+- [ ] Save generated admin report
+- [ ] Load saved admin reports
+- [ ] Display admin report history
+- [ ] Search reports by date
+- [ ] Open saved report detail
+- [ ] Edit saved report
+- [ ] Regenerate report after editing
+- [ ] Delete saved report
+- [ ] Add delete confirmation
+- [ ] Persist report data in IndexedDB
+- [ ] Persist imported raw text
+- [ ] Persist manual corrections
+- [ ] Persist generated report content
+
+#### Copy & Export
+- [ ] Add Copy Report button
+- [ ] Implement clipboard functionality
+- [ ] Add copy success feedback
+- [ ] Preserve WhatsApp-friendly formatting
+- [ ] Add TXT export
+- [ ] Generate filename based on report date
+
+---
+
+### Day 7 — Testing & Finalization
+
+#### Parser Testing
+- [ ] Test standalone designer name format
+- [ ] Test complete metadata format
+- [ ] Test report without metadata
+- [ ] Test R# job number format
+- [ ] Test R- job number format
+- [ ] Test S# and S- job number formats
+- [ ] Test D# and D- job number formats
+- [ ] Test inconsistent whitespace
+- [ ] Test inconsistent capitalization
+- [ ] Test missing task fields
+- [ ] Test misspelled status
+- [ ] Test multiple designers in one import
+- [ ] Test multiple tasks per designer
+- [ ] Test duplicate job numbers
+- [ ] Test conflicting task data
+- [ ] Test reports with different explicit dates
+- [ ] Test reports without explicit dates
+- [ ] Test admin-selected report date
+
+#### Workflow Testing
+- [ ] Test paste imported messages
+- [ ] Test parsing workflow
+- [ ] Test manual correction
+- [ ] Test designer grouping
+- [ ] Test report generation
+- [ ] Test clipboard copy
+- [ ] Test TXT export
+- [ ] Test report persistence
+- [ ] Test browser refresh persistence
+- [ ] Test saved report editing
+- [ ] Test empty states
+- [ ] Test error handling
+- [ ] Test responsive layout
+- [ ] Test dark mode consistency
+
+#### Critical Validation
+- [ ] No imported task is silently discarded
+- [ ] No task is assigned to the wrong designer without warning
+- [ ] No duplicate tasks are silently generated
+- [ ] No incorrect status is silently accepted
+- [ ] No explicit date mismatch is silently ignored
+- [ ] Missing dates always use admin-selected report date
+- [ ] Original imported text remains accessible
+- [ ] Manual corrections persist after refresh
+- [ ] Generated report matches reviewed data
+- [ ] Output matches company report format
+- [ ] Existing Personal Worklog remains unaffected
+- [ ] Existing Daily Report Generator remains functional
+- [ ] Existing backup and restore remain functional
+
+---
+
+## Future Enhancement — Admin Report
+
+### Import Improvements
+- [ ] Support importing TXT files
+- [ ] Support importing WhatsApp exported chat files
+- [ ] Support drag and drop text files
+- [ ] Add import preview before parsing
+
+### Parser Improvements
+- [ ] Add configurable designer name aliases
+- [ ] Add configurable customer name aliases
+- [ ] Add custom status mapping
+- [ ] Improve ambiguous text detection
+- [ ] Consider AI-assisted parsing for highly inconsistent messages
+
+### Admin Productivity
+- [ ] Add weekly consolidated report
+- [ ] Add monthly consolidated report
+- [ ] Add designer work statistics
+- [ ] Add completed vs progress summary
+- [ ] Add revision statistics
