@@ -360,8 +360,8 @@ async function copyFromHistory(report: DailyReport) {
           </div>
           <ul class="list-disc list-inside space-y-1 text-muted text-[11px] leading-relaxed">
             <li>Hanya mencakup pekerjaan pada tanggal yang dipilih.</li>
-            <li>Jika keterangan pekerjaan diisi → menggantikan status di output laporan.</li>
-            <li>Jika keterangan kosong → status ditampilkan (UPPERCASE, format standar).</li>
+            <li>Jika keterangan pekerjaan diisi → ditampilkan di antara nama customer dan status (<code>Customer / Keterangan / Status</code>).</li>
+            <li>Jika keterangan kosong → format standar (<code>Customer / Status</code>).</li>
             <li>Catatan internal (notes) <strong>tidak pernah disertakan</strong> ke dalam laporan WhatsApp.</li>
             <li>Slot waktu opsional — input jam mulai &amp; selesai secara bebas.</li>
           </ul>

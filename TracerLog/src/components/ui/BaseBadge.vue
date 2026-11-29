@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { WorkStatus } from '@/types'
+import { toTitleCase } from '@/utils/textFormatter'
 
 defineProps<{ status: WorkStatus }>()
 
@@ -17,9 +18,9 @@ const styles: Record<WorkStatus, string> = {
 
 <template>
   <span
-    class="inline-flex items-center rounded-[4px] px-2 py-0.5 text-[11px] font-semibold tracking-wide uppercase select-none"
+    class="inline-flex items-center rounded-[4px] px-2 py-0.5 text-[11px] font-semibold tracking-wide select-none"
     :class="styles[status]"
   >
-    {{ status }}
+    {{ toTitleCase(status) }}
   </span>
 </template>

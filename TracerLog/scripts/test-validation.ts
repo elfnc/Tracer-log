@@ -1,6 +1,7 @@
 import assert from 'node:assert'
 import { formatReportDateHeader, generateDailyReportContent } from '../src/utils/reportGenerator.ts'
 import { parseAndValidateBackup } from '../src/utils/backupParser.ts'
+import { toTitleCase, capitalizeIfAllLowercase } from '../src/utils/textFormatter.ts'
 import type { Work, Profile } from '../src/types/index.ts'
 
 console.log('🧪 Starting Critical Validation & Unit Tests for Day 6...\n')
@@ -61,8 +62,8 @@ console.log('🧪 Starting Critical Validation & Unit Tests for Day 6...\n')
     'Divisi : digital printing',
     'Bagian : designer junior',
     '',
-    'R-2610240 / GIS / REVISI SELESAI',
-    'R-2611138 / GIS / PROGRESS',
+    'R-2610240 / Gis / Revisi Selesai',
+    'R-2611138 / Gis / Progress',
   ].join('\n')
 
   assert.strictEqual(report, expected)
@@ -106,14 +107,14 @@ console.log('🧪 Starting Critical Validation & Unit Tests for Day 6...\n')
 
   const report = generateDailyReportContent('2026-11-13', mockWorks, mockProfile)
   const lines = report.split('\n')
-  assert.strictEqual(lines[5], 'R-1111111 / A / PROGRESS')
-  assert.strictEqual(lines[6], 'R-9999999 / B / SELESAI')
+  assert.strictEqual(lines[5], 'R-1111111 / A / Progress')
+  assert.strictEqual(lines[6], 'R-9999999 / B / Selesai')
   console.log('  ✅ Passed: Earlier work appears first.')
 }
 
-// 4. Test Uppercase Status Validation
+// 4. Test Title-case Status Validation
 {
-  console.log('\nTest 4: Status is always UPPERCASE...')
+  console.log('\nTest 4: Status uses title case (each word capitalized)...')
   const mockProfile: Profile = {
     id: 'default',
     name: 'Test',
@@ -124,7 +125,7 @@ console.log('🧪 Starting Critical Validation & Unit Tests for Day 6...\n')
     id: '1',
     rNumber: '123',
     customer: 'ABC',
-    status: 'revisi progress' as unknown as WorkStatus,
+    status: 'REVISI PROGRESS' as unknown as WorkStatus,
     description: '',
     notes: '',
     workDate: '2026-11-13',
@@ -132,8 +133,8 @@ console.log('🧪 Starting Critical Validation & Unit Tests for Day 6...\n')
     updatedAt: '2026-11-13T08:00:00.000Z',
   }
   const report = generateDailyReportContent('2026-11-13', [work], mockProfile)
-  assert.strictEqual(report.includes('REVISI PROGRESS'), true)
-  console.log('  ✅ Passed: Status converted to uppercase.')
+  assert.strictEqual(report.includes('Revisi Progress'), true)
+  console.log('  ✅ Passed: Status formatted in title case.')
 }
 
 // 5. Test Profile Updates Affect Generated Reports
@@ -212,9 +213,9 @@ console.log('🧪 Starting Critical Validation & Unit Tests for Day 6...\n')
     'Divisi : Digital printing',
     'Bagian : Designer junior',
     '',
-    'R-2611219 / KHARISMA / Mengerjakan Produksi Rotary',
-    'S-2611220 / ANEKA / SELESAI',
-    'D-2611229 / GIS / REVISI SELESAI',
+    'R-2611219 / Kharisma / Mengerjakan Produksi Rotary / Selesai',
+    'S-2611220 / Aneka / Selesai',
+    'D-2611229 / Gis / Revisi Selesai',
   ].join('\n')
 
   assert.strictEqual(report, expected)
@@ -340,6 +341,22 @@ console.log('🧪 Starting Critical Validation & Unit Tests for Day 6...\n')
   assert.strictEqual(validPayload.payload?.data.works.length, 1)
   assert.strictEqual(validPayload.payload?.data.works[0]?.description, '')
   console.log('  ✅ Passed: Valid & invalid backup JSON payloads handled properly.')
+}
+
+// 9. Test Text Formatter Helper (Customer, Description & Status)
+{
+  console.log('\nTest 9: Text formatter helper (lowercase normalization & status sentence case)...')
+  assert.strictEqual(capitalizeIfAllLowercase('kharisma'), 'Kharisma')
+  assert.strictEqual(capitalizeIfAllLowercase('mengerjakan desain baru'), 'Mengerjakan desain baru')
+  assert.strictEqual(capitalizeIfAllLowercase('KHARISMA'), 'KHARISMA')
+  assert.strictEqual(capitalizeIfAllLowercase('GIS'), 'GIS')
+  assert.strictEqual(capitalizeIfAllLowercase('   '), '')
+  assert.strictEqual(toTitleCase('PROGRESS'), 'Progress')
+  assert.strictEqual(toTitleCase('REVISI SELESAI'), 'Revisi Selesai')
+  assert.strictEqual(toTitleCase('REVISI PROGRESS'), 'Revisi Progress')
+  assert.strictEqual(toTitleCase('pt aneka jaya'), 'Pt Aneka Jaya')
+  assert.strictEqual(toTitleCase('KHARISMA'), 'Kharisma')
+  console.log('  ✅ Passed: Lowercase strings capitalized, existing casing preserved.')
 }
 
 console.log('\n🎉 ALL CRITICAL VALIDATIONS AND UNIT TESTS PASSED!')

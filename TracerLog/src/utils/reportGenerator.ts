@@ -1,6 +1,7 @@
 import { format, parseISO } from 'date-fns'
 import { id as idLocale } from 'date-fns/locale'
 import type { Work, Profile } from '@/types'
+import { toTitleCase, capitalizeIfAllLowercase } from './textFormatter.ts'
 
 export interface ReportTimeSlot {
   start: string // HH:mm
@@ -35,13 +36,19 @@ export function generateDailyReportContent(
   )
 
   // Satu baris per work:
-  // Ada description → PREFIX-Nomor / Customer / description (status tidak ditampilkan)
-  // Tanpa description → PREFIX-Nomor / Customer / STATUS (format standar)
+  // Ada description → PREFIX-Nomor / Customer / description / Status
+  // Tanpa description → PREFIX-Nomor / Customer / Status
   const workLines = sortedWorks.map((w) => {
     const prefix = w.designType || 'R'
-    const desc = (w.description ?? '').trim()
-    const suffix = desc ? desc : w.status.toUpperCase()
-    return `${prefix}-${w.rNumber} / ${w.customer} / ${suffix}`
+    const customer = toTitleCase(w.customer)
+    const desc = capitalizeIfAllLowercase(w.description ?? '')
+    const statusFormatted = toTitleCase(w.status)
+
+    if (desc) {
+      return `${prefix}-${w.rNumber} / ${customer} / ${desc} / ${statusFormatted}`
+    }
+
+    return `${prefix}-${w.rNumber} / ${customer} / ${statusFormatted}`
   })
 
   const lines = [header]

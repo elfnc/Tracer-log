@@ -217,7 +217,7 @@ function formatDate(isoString?: string) {
           v-model="form.description"
           label="Keterangan Pekerjaan"
           placeholder="Contoh: Mengerjakan Produksi Rotary, lanjut design baru..."
-          hint="Muncul di laporan WhatsApp — jika diisi, menggantikan status di output laporan"
+          hint="Muncul di laporan WhatsApp sebelum status (opsional)"
           :rows="2"
         />
 
