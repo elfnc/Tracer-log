@@ -101,17 +101,17 @@ function formatDisplayDate(dateStr: string) {
           v-if="showQuickToggle"
           type="button"
           :title="work.status === 'PROGRESS' ? 'Tandai Selesai' : 'Kembalikan ke Progress'"
-          class="inline-flex items-center gap-1 rounded-[6px] border px-2 py-0.5 text-[11px] font-semibold transition-colors cursor-pointer"
+          class="inline-flex items-center gap-1 rounded-[6px] border border-line bg-panel-elevated/70 px-2 py-0.5 text-[11px] font-medium text-ink-secondary transition-colors cursor-pointer"
           :class="
             work.status === 'PROGRESS'
-              ? 'border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100 dark:border-emerald-400/25 dark:bg-emerald-400/10 dark:text-emerald-300 dark:hover:bg-emerald-400/20'
-              : 'border-amber-200 bg-amber-50 text-amber-700 hover:bg-amber-100 dark:border-amber-400/25 dark:bg-amber-400/10 dark:text-amber-300 dark:hover:bg-amber-400/20'
+              ? 'hover:border-emerald-300 hover:bg-emerald-50 hover:text-emerald-700 dark:hover:border-emerald-400/30 dark:hover:bg-emerald-400/15 dark:hover:text-emerald-300'
+              : 'hover:border-amber-300 hover:bg-amber-50 hover:text-amber-700 dark:hover:border-amber-400/30 dark:hover:bg-amber-400/15 dark:hover:text-amber-300'
           "
           @click.stop="$emit('toggleStatus', work)"
         >
           <CheckCircle2 v-if="work.status === 'PROGRESS'" class="size-3" />
           <RotateCcw v-else class="size-3" />
-          <span>{{ work.status === 'PROGRESS' ? 'Selesai' : 'Progress' }}</span>
+          <span>{{ work.status === 'PROGRESS' ? 'Tandai Selesai' : 'Kembalikan' }}</span>
         </button>
       </div>
     </div>
