@@ -62,9 +62,9 @@ function handleShareWhatsApp() {
     </div>
 
     <!-- WhatsApp Styled Monospace Content Box -->
-    <div class="p-4 sm:p-6 bg-app/30">
-      <div class="relative rounded-[8px] border border-line/80 bg-panel p-4 sm:p-5 font-mono text-xs sm:text-sm leading-relaxed text-ink shadow-2xs whitespace-pre-wrap select-text">
-        <pre class="font-mono">{{ content }}</pre>
+    <div class="p-3 sm:p-5 bg-app/30">
+      <div class="relative rounded-[8px] border border-line/80 bg-panel p-3.5 sm:p-5 font-mono text-xs sm:text-sm leading-relaxed text-ink shadow-2xs select-text">
+        <pre class="font-mono whitespace-pre-wrap break-words">{{ content }}</pre>
       </div>
     </div>
 

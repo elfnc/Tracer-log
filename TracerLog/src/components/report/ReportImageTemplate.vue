@@ -224,7 +224,7 @@ function getDisplayDescription(desc: string): string {
 
     <!-- Footer -->
     <footer class="foot">
-      <span><b>DailyLog</b> — Log it. Report it.</span>
+      <span>Generated with <b>DailyLog</b></span>
       <span class="cmyk" aria-hidden="true">
         <i style="background: #6fc9dc"></i>
         <i style="background: #ee7b9b"></i>
@@ -708,8 +708,9 @@ function getDisplayDescription(desc: string): string {
   color: var(--muted);
 }
 .foot b {
-  color: var(--ink);
+  color: #3a3aa8;
   font-weight: 800;
+  letter-spacing: -0.01em;
 }
 .cmyk {
   display: flex;

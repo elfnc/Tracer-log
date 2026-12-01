@@ -363,12 +363,12 @@ async function copyFromHistory(report: DailyReport) {
         </p>
       </div>
 
-      <div class="flex flex-wrap items-center gap-2">
-        <BaseButton variant="secondary" @click="handleCopy">
+      <div class="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center">
+        <BaseButton variant="secondary" class="w-full sm:w-auto justify-center" @click="handleCopy">
           <Copy class="size-4" />
           <span>Salin Laporan</span>
         </BaseButton>
-        <BaseButton variant="primary" @click="openAddModal('PROGRESS')">
+        <BaseButton variant="primary" class="w-full sm:w-auto justify-center" @click="openAddModal('PROGRESS')">
           <Plus class="size-4" />
           <span>Tambah Pekerjaan</span>
         </BaseButton>
@@ -442,13 +442,13 @@ async function copyFromHistory(report: DailyReport) {
           Semua Tanggal
         </button>
 
-        <div class="relative flex items-center">
+        <div class="relative flex flex-1 items-center sm:flex-none">
           <Calendar class="pointer-events-none absolute left-2.5 size-3.5 text-muted" />
           <input
             :value="workStore.selectedDate"
             type="date"
             aria-label="Pilih tanggal"
-            class="rounded-[8px] border border-line bg-panel/80 pl-8 pr-2.5 py-1.5 text-xs text-ink hover:border-line-strong focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20 dark:[color-scheme:dark]"
+            class="w-full rounded-[8px] border border-line bg-panel/80 pl-8 pr-2.5 py-1.5 text-xs text-ink hover:border-line-strong focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20 dark:[color-scheme:dark] sm:w-auto"
             @input="workStore.setSelectedDate(($event.target as HTMLInputElement).value)"
           />
         </div>
@@ -500,7 +500,7 @@ async function copyFromHistory(report: DailyReport) {
     <div class="grid grid-cols-1 gap-6 lg:grid-cols-12 items-start">
       <!-- Left Pane: 2-Column Kanban Board -->
       <div
-        class="lg:col-span-7 xl:col-span-8 space-y-3"
+        class="min-w-0 lg:col-span-7 xl:col-span-8 space-y-3"
         :class="mobilePane === 'board' ? 'block' : 'hidden lg:block'"
       >
         <!-- Filter Summary -->
@@ -540,7 +540,7 @@ async function copyFromHistory(report: DailyReport) {
 
       <!-- Right Pane: Live Daily Report -->
       <div
-        class="lg:col-span-5 xl:col-span-4 lg:sticky lg:top-24 space-y-4"
+        class="min-w-0 lg:col-span-5 xl:col-span-4 lg:sticky lg:top-24 space-y-4"
         :class="mobilePane === 'report' ? 'block' : 'hidden lg:block'"
       >
         <div class="glass-card rounded-[12px] overflow-hidden">
@@ -592,7 +592,7 @@ async function copyFromHistory(report: DailyReport) {
           </div>
 
           <!-- Tab 1: Teks WhatsApp -->
-          <div v-if="reportTab === 'text'" class="p-4 space-y-4">
+          <div v-if="reportTab === 'text'" class="p-3 sm:p-4 space-y-4">
             <ReportPreview
               :content="generatedReportText"
               :work-count="dateWorks.length"
@@ -759,8 +759,8 @@ async function copyFromHistory(report: DailyReport) {
           </div>
 
           <!-- Tab 2: Kartu Gambar (Pearl Glass) -->
-          <div v-else class="p-4 space-y-3">
-            <div class="flex items-center justify-between">
+          <div v-else class="p-3 sm:p-4 space-y-3">
+            <div class="flex items-center justify-between gap-2">
               <p class="text-xs text-ink-secondary">Preview Kartu Rekap (Pearl Glass)</p>
               <BaseButton size="sm" variant="secondary" @click="fullCardModalOpen = true">
                 <Maximize2 class="size-3.5" />
@@ -769,7 +769,7 @@ async function copyFromHistory(report: DailyReport) {
             </div>
 
             <div class="overflow-x-auto rounded-[10px] border border-line bg-[#F4F6FA] p-2">
-              <div class="origin-top-left" style="zoom: 0.5">
+              <div class="report-preview-scale origin-top-left">
                 <ReportImageTemplate
                   :report-date="activeReportDate"
                   :time-slot="timeSlot"
@@ -842,3 +842,15 @@ async function copyFromHistory(report: DailyReport) {
     </BaseModal>
   </div>
 </template>
+
+<style scoped>
+.report-preview-scale {
+  zoom: 0.37;
+}
+
+@media (min-width: 640px) {
+  .report-preview-scale {
+    zoom: 0.5;
+  }
+}
+</style>
