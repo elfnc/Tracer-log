@@ -51,6 +51,28 @@ export class TracerLogDatabase extends Dexie {
       adminReports: 'id, reportDate, createdAt, updatedAt',
       workAttachments: 'id, workId, createdAt',
     })
+
+    // v5: simplifikasi status menjadi PROGRESS & SELESAI
+    this.version(5)
+      .stores({
+        works: 'id, rNumber, customer, status, workDate, createdAt, updatedAt',
+        profiles: 'id',
+        dailyReports: 'id, reportDate, createdAt',
+        adminReports: 'id, reportDate, createdAt, updatedAt',
+        workAttachments: 'id, workId, createdAt',
+      })
+      .upgrade((tx) => {
+        return tx
+          .table('works')
+          .toCollection()
+          .modify((work) => {
+            if (work.status === 'REVISI PROGRESS') {
+              work.status = 'PROGRESS'
+            } else if (work.status === 'REVISI SELESAI') {
+              work.status = 'SELESAI'
+            }
+          })
+      })
   }
 }
 

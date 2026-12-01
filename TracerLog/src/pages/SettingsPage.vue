@@ -431,7 +431,7 @@ function formatBackupDate(isoStr: string): string {
             </div>
             <div class="flex items-center gap-2">
               <Info class="size-3.5 text-muted shrink-0" />
-              <span>Versi: <strong>MVP 1.0 (Week 1)</strong></span>
+              <span>Versi: <strong>2.2</strong></span>
             </div>
           </div>
         </div>

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { FileText, Calendar, Image } from '@lucide/vue'
+import { FileText, Calendar, Image, CheckCircle2, RotateCcw } from '@lucide/vue'
 import { format, parseISO } from 'date-fns'
 import { id } from 'date-fns/locale'
 import type { Work } from '@/types'
@@ -11,11 +11,13 @@ withDefaults(
     showStatus?: boolean
     draggable?: boolean
     attachmentCount?: number
+    showQuickToggle?: boolean
   }>(),
   {
     showStatus: false,
     draggable: false,
     attachmentCount: 0,
+    showQuickToggle: false,
   },
 )
 
@@ -23,6 +25,7 @@ defineEmits<{
   (e: 'click', work: Work): void
   (e: 'dragstart', event: DragEvent, work: Work): void
   (e: 'dragend', event: DragEvent, work: Work): void
+  (e: 'toggleStatus', work: Work): void
 }>()
 
 function formatDisplayDate(dateStr: string) {
@@ -86,13 +89,31 @@ function formatDisplayDate(dateStr: string) {
       </div>
     </div>
 
-    <div class="flex items-center justify-between pt-1 border-t border-line/60 text-[11px] text-muted">
+    <div class="flex items-center justify-between gap-2 pt-1 border-t border-line/60 text-[11px] text-muted">
       <div class="flex items-center gap-1.5">
         <Calendar class="size-3 shrink-0" />
         <span>{{ formatDisplayDate(work.workDate) }}</span>
       </div>
 
-      <WorkStatusBadge v-if="showStatus" :status="work.status" />
+      <div class="flex items-center gap-1.5">
+        <WorkStatusBadge v-if="showStatus" :status="work.status" />
+        <button
+          v-if="showQuickToggle"
+          type="button"
+          :title="work.status === 'PROGRESS' ? 'Tandai Selesai' : 'Kembalikan ke Progress'"
+          class="inline-flex items-center gap-1 rounded-[6px] border border-line bg-panel-elevated/70 px-2 py-0.5 text-[11px] font-medium text-ink-secondary transition-colors cursor-pointer"
+          :class="
+            work.status === 'PROGRESS'
+              ? 'hover:border-emerald-300 hover:bg-emerald-50 hover:text-emerald-700 dark:hover:border-emerald-400/30 dark:hover:bg-emerald-400/15 dark:hover:text-emerald-300'
+              : 'hover:border-amber-300 hover:bg-amber-50 hover:text-amber-700 dark:hover:border-amber-400/30 dark:hover:bg-amber-400/15 dark:hover:text-amber-300'
+          "
+          @click.stop="$emit('toggleStatus', work)"
+        >
+          <CheckCircle2 v-if="work.status === 'PROGRESS'" class="size-3" />
+          <RotateCcw v-else class="size-3" />
+          <span>{{ work.status === 'PROGRESS' ? 'Tandai Selesai' : 'Kembalikan' }}</span>
+        </button>
+      </div>
     </div>
   </div>
 </template>

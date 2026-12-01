@@ -91,6 +91,10 @@
   box-shadow: var(--glass-shadow), inset 0 1px 0 0 var(--glass-highlight);
 }
 
+html {
+  scrollbar-gutter: stable;
+}
+
 body {
   background-color: var(--app);
   background-image: var(--app-mesh);

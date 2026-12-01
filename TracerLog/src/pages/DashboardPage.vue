@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref, computed, onMounted } from 'vue'
-import { Plus, ArrowRight, FileText, CheckCircle2, Clock3, AlertCircle, Layers, Calendar } from '@lucide/vue'
+import { Plus, ArrowRight, FileText, CheckCircle2, Clock3, Layers, Calendar } from '@lucide/vue'
 import { useRouter } from 'vue-router'
 import { format, parseISO } from 'date-fns'
 import { id } from 'date-fns/locale'
@@ -87,7 +87,7 @@ function formatDisplayDate(dateStr: string) {
     </div>
 
     <!-- Stats Cards Grid -->
-    <div class="grid grid-cols-2 gap-3 sm:grid-cols-4 sm:gap-4">
+    <div class="grid grid-cols-1 gap-3 sm:grid-cols-3 sm:gap-4">
       <div class="glass-card rounded-[12px] p-4 transition-all duration-200 hover:-translate-y-0.5 hover:border-line-strong">
         <div class="flex items-center justify-between">
           <span class="text-xs font-medium text-ink-secondary">Total Hari Ini</span>
@@ -97,18 +97,6 @@ function formatDisplayDate(dateStr: string) {
         </div>
         <p class="mt-2.5 text-2xl font-bold tracking-tight tabular-nums text-ink">
           {{ workStore.todayStats.total }}
-        </p>
-      </div>
-
-      <div class="glass-card rounded-[12px] p-4 transition-all duration-200 hover:-translate-y-0.5 hover:border-line-strong">
-        <div class="flex items-center justify-between">
-          <span class="text-xs font-medium text-ink-secondary">Selesai</span>
-          <span class="flex size-7 items-center justify-center rounded-[8px] bg-emerald-100 text-emerald-700 dark:bg-emerald-400/15 dark:text-emerald-300">
-            <CheckCircle2 class="size-3.5" />
-          </span>
-        </div>
-        <p class="mt-2.5 text-2xl font-bold tracking-tight tabular-nums text-ink">
-          {{ workStore.todayStats.selesai }}
         </p>
       </div>
 
@@ -126,13 +114,13 @@ function formatDisplayDate(dateStr: string) {
 
       <div class="glass-card rounded-[12px] p-4 transition-all duration-200 hover:-translate-y-0.5 hover:border-line-strong">
         <div class="flex items-center justify-between">
-          <span class="text-xs font-medium text-ink-secondary">Revisi</span>
-          <span class="flex size-7 items-center justify-center rounded-[8px] bg-rose-100 text-rose-700 dark:bg-rose-400/15 dark:text-rose-300">
-            <AlertCircle class="size-3.5" />
+          <span class="text-xs font-medium text-ink-secondary">Selesai</span>
+          <span class="flex size-7 items-center justify-center rounded-[8px] bg-emerald-100 text-emerald-700 dark:bg-emerald-400/15 dark:text-emerald-300">
+            <CheckCircle2 class="size-3.5" />
           </span>
         </div>
         <p class="mt-2.5 text-2xl font-bold tracking-tight tabular-nums text-ink">
-          {{ workStore.todayStats.revisi }}
+          {{ workStore.todayStats.selesai }}
         </p>
       </div>
     </div>
@@ -149,9 +137,9 @@ function formatDisplayDate(dateStr: string) {
           <button
             type="button"
             class="inline-flex items-center gap-1 rounded-[6px] px-2.5 py-1 text-xs font-semibold text-primary hover:bg-primary-light transition-colors cursor-pointer"
-            @click="router.push('/kanban')"
+            @click="router.push('/workspace')"
           >
-            <span>Buka Task</span>
+            <span>Buka Workspace</span>
             <ArrowRight class="size-3.5" />
           </button>
         </div>
@@ -230,9 +218,9 @@ function formatDisplayDate(dateStr: string) {
           <BaseButton
             variant="secondary"
             class="w-full justify-between"
-            @click="router.push('/report')"
+            @click="router.push('/workspace')"
           >
-            <span>Buka Laporan Harian</span>
+            <span>Buka Workspace & Laporan</span>
             <ArrowRight class="size-4" />
           </BaseButton>
         </div>

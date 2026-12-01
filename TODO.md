@@ -338,7 +338,7 @@
 - [ ] Create report image generation utility
 - [ ] Convert report template to PNG
 - [ ] Generate high-resolution image
-- [ ] Implement image preview
+- [x] Implement image preview
 - [ ] Implement download report image
 - [ ] Generate filename based on report date
 - [ ] Handle image generation errors
@@ -351,16 +351,16 @@
 - [ ] Add WhatsApp as share destination when available
 - [ ] Allow user to select WhatsApp group manually
 - [ ] Add fallback to download PNG when file sharing is unsupported
-- [ ] Keep existing Copy Report Text functionality
-- [ ] Allow sharing text report separately
+- [x] Keep existing Copy Report Text functionality
+- [x] Allow sharing text report separately
 
 ### Daily Report UI Enhancement
 
 - [ ] Add Generate Image button
-- [ ] Add image preview modal
+- [x] Add image preview modal
 - [ ] Add Download Image button
 - [ ] Add Share to WhatsApp button
-- [ ] Add Copy Text button
+- [x] Add Copy Text button
 - [ ] Add regenerate image action
 - [ ] Show loading state during image generation
 - [ ] Show success/error feedback
@@ -381,8 +381,8 @@
 
 ### Critical Validation
 
-- [ ] Image report data matches text report
-- [ ] No internal work notes appear in image
+- [x] Image report data matches text report
+- [x] No internal work notes appear in image
 - [ ] Report date matches selected date
 - [ ] Employee profile matches current settings
 - [ ] Total work count matches report data
