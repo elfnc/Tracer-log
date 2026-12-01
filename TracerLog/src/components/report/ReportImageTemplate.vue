@@ -100,7 +100,7 @@ function getDisplayDescription(desc: string): string {
     <!-- Horizontal Compact Header -->
     <header class="head">
       <div class="head-title">
-        <span class="eyebrow">DailyLog Editorial Report</span>
+        <!-- <span class="eyebrow">DailyLog Editorial Report</span> -->
         <h1>Rekap Laporan Harian</h1>
       </div>
 

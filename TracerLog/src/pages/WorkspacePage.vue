@@ -761,7 +761,7 @@ async function copyFromHistory(report: DailyReport) {
           <!-- Tab 2: Kartu Gambar (Pearl Glass) -->
           <div v-else class="p-3 sm:p-4 space-y-3">
             <div class="flex items-center justify-between gap-2">
-              <p class="text-xs text-ink-secondary">Preview Kartu Rekap (Pearl Glass)</p>
+              <p class="text-xs text-ink-secondary">Preview Gambar Rekap</p>
               <BaseButton size="sm" variant="secondary" @click="fullCardModalOpen = true">
                 <Maximize2 class="size-3.5" />
                 <span>Ukuran Penuh</span>
@@ -820,7 +820,7 @@ async function copyFromHistory(report: DailyReport) {
     <!-- Modal Kartu Gambar Ukuran Penuh -->
     <BaseModal
       v-model="fullCardModalOpen"
-      title="Kartu Rekap Laporan (Pearl Glass)"
+      title="Preview Gambar Laporan"
       max-width-class="max-w-[880px]"
     >
       <div class="overflow-x-auto py-2">
