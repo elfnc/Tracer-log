@@ -225,7 +225,7 @@ function formatBackupDate(isoStr: string): string {
           v-if="toastMessage"
           class="fixed bottom-6 right-6 z-50 flex items-center gap-2.5 rounded-[8px] border border-primary/40 bg-panel px-4 py-3 text-xs font-medium text-ink shadow-lg dark:bg-panel-elevated"
         >
-          <div class="flex size-5 items-center justify-center rounded-full bg-primary text-white">
+          <div class="flex size-5 items-center justify-center rounded-full bg-primary text-[var(--on-primary)]">
             <Check class="size-3" />
           </div>
           <span>{{ toastMessage }}</span>

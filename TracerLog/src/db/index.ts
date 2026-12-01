@@ -1,5 +1,5 @@
 import Dexie, { type EntityTable } from 'dexie'
-import type { Work, Profile, DailyReport } from '@/types'
+import type { Work, Profile, DailyReport, WorkAttachment } from '@/types'
 import type { AdminReport } from '@/modules/admin-report/types/admin-report.types'
 
 export class TracerLogDatabase extends Dexie {
@@ -7,6 +7,7 @@ export class TracerLogDatabase extends Dexie {
   profiles!: EntityTable<Profile, 'id'>
   dailyReports!: EntityTable<DailyReport, 'id'>
   adminReports!: EntityTable<AdminReport, 'id'>
+  workAttachments!: EntityTable<WorkAttachment, 'id'>
 
   constructor() {
     super('tracerlog_db')
@@ -40,6 +41,15 @@ export class TracerLogDatabase extends Dexie {
       profiles: 'id',
       dailyReports: 'id, reportDate, createdAt',
       adminReports: 'id, reportDate, createdAt, updatedAt',
+    })
+
+    // v4: tambah table workAttachments untuk lampiran gambar per pekerjaan
+    this.version(4).stores({
+      works: 'id, rNumber, customer, status, workDate, createdAt, updatedAt',
+      profiles: 'id',
+      dailyReports: 'id, reportDate, createdAt',
+      adminReports: 'id, reportDate, createdAt, updatedAt',
+      workAttachments: 'id, workId, createdAt',
     })
   }
 }

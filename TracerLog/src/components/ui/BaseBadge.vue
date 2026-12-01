@@ -6,13 +6,13 @@ defineProps<{ status: WorkStatus }>()
 
 const styles: Record<WorkStatus, string> = {
   PROGRESS:
-    'bg-amber-500/12 text-amber-700 border border-amber-500/25 dark:bg-amber-400/15 dark:text-amber-300 dark:border-amber-400/25',
+    'bg-amber-100 text-amber-800 border border-amber-200/80 dark:bg-amber-400/15 dark:text-amber-300 dark:border-amber-400/25',
   SELESAI:
-    'bg-emerald-500/12 text-emerald-700 border border-emerald-500/25 dark:bg-emerald-400/15 dark:text-emerald-300 dark:border-emerald-400/25',
+    'bg-emerald-100 text-emerald-800 border border-emerald-200/80 dark:bg-emerald-400/15 dark:text-emerald-300 dark:border-emerald-400/25',
   'REVISI PROGRESS':
-    'bg-rose-500/12 text-rose-700 border border-rose-500/25 dark:bg-rose-400/15 dark:text-rose-300 dark:border-rose-400/25',
+    'bg-rose-100 text-rose-800 border border-rose-200/80 dark:bg-rose-400/15 dark:text-rose-300 dark:border-rose-400/25',
   'REVISI SELESAI':
-    'bg-cyan-500/12 text-cyan-800 border border-cyan-500/25 dark:bg-cyan-400/15 dark:text-cyan-200 dark:border-cyan-400/25',
+    'bg-sky-100 text-sky-800 border border-sky-200/80 dark:bg-sky-400/15 dark:text-sky-200 dark:border-sky-400/25',
 }
 </script>
 

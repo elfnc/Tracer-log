@@ -42,3 +42,13 @@ export interface DailyReport {
   createdAt: string
   updatedAt: string
 }
+
+export interface WorkAttachment {
+  id: string
+  workId: string
+  blob: Blob
+  fileName: string
+  mimeType: string
+  size: number
+  createdAt: string // ISO
+}

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { FileText, Calendar } from '@lucide/vue'
+import { FileText, Calendar, Image } from '@lucide/vue'
 import { format, parseISO } from 'date-fns'
 import { id } from 'date-fns/locale'
 import type { Work } from '@/types'
@@ -10,10 +10,12 @@ withDefaults(
     work: Work
     showStatus?: boolean
     draggable?: boolean
+    attachmentCount?: number
   }>(),
   {
     showStatus: false,
     draggable: false,
+    attachmentCount: 0,
   },
 )
 
@@ -38,7 +40,7 @@ function formatDisplayDate(dateStr: string) {
     role="button"
     tabindex="0"
     :draggable="draggable"
-    class="glass-card group flex flex-col gap-2 rounded-[8px] p-3 text-left transition-all duration-200 hover:-translate-y-0.5 hover:border-primary/60 hover:shadow-md active:scale-[0.99] focus:border-primary focus:outline-none"
+    class="group flex flex-col gap-2 rounded-[10px] border border-line bg-panel p-3.5 text-left shadow-2xs transition-all duration-200 hover:-translate-y-0.5 hover:border-line-strong hover:shadow-md active:scale-[0.99] focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
     :class="draggable ? 'cursor-grab active:cursor-grabbing select-none' : 'cursor-pointer'"
     @click="$emit('click', work)"
     @keydown.enter="$emit('click', work)"
@@ -64,6 +66,15 @@ function formatDisplayDate(dateStr: string) {
       </div>
 
       <div class="flex items-center gap-1.5 shrink-0">
+        <!-- Indikator jumlah lampiran gambar -->
+        <span
+          v-if="attachmentCount > 0"
+          :title="`${attachmentCount} lampiran gambar`"
+          class="inline-flex items-center gap-1 rounded-[4px] bg-primary-light px-1.5 py-0.5 text-[10px] font-semibold text-primary"
+        >
+          <Image class="size-3" />
+          <span>{{ attachmentCount }}</span>
+        </span>
         <!-- Indikator catatan internal jika ada catatan -->
         <span
           v-if="work.notes && work.notes.trim().length > 0"

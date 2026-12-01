@@ -1,329 +1,300 @@
-# **UI_UX_DESIGN.md — TracerLog**
+# UI_UX_DESIGN.md — DailyLog
 
+**Design Direction:** Warm Creative Workspace + Hybrid Glass
+**Platform:** Desktop-first, responsive
+**Konsep:** "Warm Studio" — meja kerja desainer yang rapi: kertas krem hangat, tinta gelap, aksen indigo-violet, dan sentuhan hybrid glass yang ringan.
 
-
-Design Direction
-
-Clean SaaS
-
-Desktop-first
-
-
-
-[Plane | Open-source Project Management Software for all teams](https://images.openai.com/static-rsc-4/I-Q-MxCHx0JAqg_h5ziijrKwOIoTJ192gxXOTCjCdYQNHZGa5prEJdqEdU-L8PjjHPDIrUXJgYDxU6txZKsnVP7bY99Y18abNK-eMBgbpID324NsXsdz2gbQGGDGGciu7QQggVo8u4Xa0jit5zXg9RqgMneTdT3m6lPY6Gj2WB4?purpose=inline)
-
-[plane.so](https://plane.so/?utm_source=chatgpt.com)
-
-- Visual style: Clean, minimal, functional.
-- Inspiration: Linear, modern project management tools.
-- Primary color: Muted green.
-- Background: Soft neutral white.
+- Visual style: Clean, hangat, fungsional, ramah.
+- Inspirasi: Linear (struktur), Notion/Figma (kehangatan creative tool).
+- Primary color: Indigo-violet.
+- Background: Krem hangat.
 - Typography: Plus Jakarta Sans.
-- Layout: Compact, structured, spacious enough to breathe.
-- Interaction: Direct, predictable, minimal friction.
+- Layout: Compact tapi lega, terstruktur.
+- Interaction: Langsung, bisa ditebak, minim friksi.
+- Target pengguna: Design Tracer lintas generasi (milenial hingga boomer, termasuk usia 50+).
 
-## **1. Design Principles**
+---
 
-### **1.1 Clean & Functional**
+## 1. Design Principles
 
-Setiap elemen UI harus punya tujuan. Hindari elemen dekoratif yang tidak membantu workflow.
+### 1.1 Clean & Functional
+Setiap elemen UI harus punya tujuan. Hindari dekorasi yang tidak membantu workflow.
 
-### **1.2 Information Hierarchy**
+### 1.2 Playful di Aksen, Netral di Area Kerja
+Sekitar 90% UI netral (krem, putih hangat, tinta gelap). Karakter playful hanya muncul di:
+- Warna primary dan aksen kecil
+- Radius yang lebih bulat
+- Microcopy yang ramah
+- Empty state dan toast
+- Wordmark logo
 
+Area kerja (kartu Kanban, form, tabel, preview laporan) tetap tenang dan tidak ramai.
+
+### 1.3 Information Hierarchy
 Urutan prioritas visual:
-
 1. R# — identitas utama work.
 2. Customer — konteks pekerjaan.
 3. Status — progres pekerjaan.
 4. Notes indicator — informasi internal.
 5. Metadata — tanggal dan waktu.
 
-### **1.3 Minimal Interaction**
-
+### 1.4 Minimal Interaction
 - Form input singkat.
-- Modal untuk tambah dan edit work.
-- Inline status update.
-- Copy report dengan satu klik.
+- Modal khusus untuk tambah pekerjaan baru (termasuk lampiran gambar opsional maks. 2 MB per file).
+- Halaman detail terpisah (`/work/:id`) untuk melihat, mengedit, dan mengelola lampiran gambar pekerjaan.
+- Inline status update (drag-and-drop di Kanban maupun selector di halaman detail).
+- Salin laporan WhatsApp dengan satu klik atau export kartu rekap gambar (Pearl Glass).
 - Hindari navigasi bertingkat.
 
-### **1.4 Consistency**
+### 1.5 Ramah Semua Usia
+- Kontras teks minimal WCAG AA (4.5:1 untuk teks, 3:1 untuk komponen UI).
+- Target klik minimal 36px (desktop) dan 44px (mobile).
+- Jangan mengandalkan warna saja; status selalu disertai label teks.
+- Pola interaksi konvensional (sidebar kiri, tombol berlabel jelas).
 
-Komponen, spacing, warna, typography, dan interaction pattern harus konsisten di seluruh halaman.
+### 1.6 Consistency
+Komponen, spacing, warna, typography, dan pola interaksi konsisten di seluruh halaman. Semua nilai visual memakai design tokens.
 
-## **2. Color System**
+---
 
-Palette Reference: [Colorhunt #071B2B #167D8D #B9E4E8 #EEEEEE](https://colorhunt.co/palette/071b2b167d8db9e4e8eeeeee) + Hybrid Glass
+## 2. Color System
 
-Primary
-#167D8D
+Menggunakan warm creative workspace palette dengan sentuhan hybrid glass (`glass-card` translucent surface dengan `backdrop-filter: blur(10px)` dan warm ambient mesh pada body). Untuk kartu rekap laporan gambar (`ReportImageTemplate`), digunakan tema **Pearl Glass** (`#F4F6FA` Base, `#1F2A44` Deep Navy, `#5B5BD6` Digital Indigo).
 
-Primary Hover
-#11626F (Light) / #219BB0 (Dark)
+### 2.1 Light Mode
 
-Accent / Soft Highlight
-#B9E4E8
+| Token | Value | Keterangan |
+| :--- | :--- | :--- |
+| `--bg` | `#FAF7F2` | Background aplikasi (krem hangat) |
+| `--surface` | `#FFFFFF` | Card, sidebar, modal |
+| `--surface-muted` | `#F4EFE7` | Area sekunder, header kolom Kanban, hover row |
+| `--border` | `#E8E1D5` | Border default |
+| `--border-strong` | `#D6CCBB` | Border hover / input |
+| `--text` | `#2A2420` | Teks utama |
+| `--text-secondary` | `#5C534A` | Teks sekunder |
+| `--text-muted` | `#766C63` | Metadata (tetap ≥ 4.5:1 di atas `--bg`) |
+| `--primary` | `#5B4BDB` | Tombol utama, nav aktif, focus ring |
+| `--primary-hover` | `#4A3BC4` | Hover primary |
+| `--primary-soft` | `#EEEBFC` | Background nav aktif, highlight lembut |
+| `--primary-soft-text` | `#4A3BC4` | Teks di atas `--primary-soft` |
+| `--on-primary` | `#FFFFFF` | Teks di atas tombol primary (kontras ±6:1) |
+| `--accent` | `#F5C84B` | Aksen kecil (titik, highlight, wordmark). **Bukan untuk teks** |
+| `--accent-soft` | `#FDF3D1` | Background highlight lembut |
+| `--danger` | `#C2410C` | Tombol hapus / error (terracotta tua, selaras palet hangat) |
+| `--danger-soft` | `#FDEBDD` | Background danger lembut |
 
-App Background (Light)
-#EEEEEE
+### 2.2 Dark Mode (Warm Charcoal)
 
-Surface / Glass Card (Light)
-#FFFFFF / rgba(255, 255, 255, 0.80) with backdrop-filter: blur(10px)
+| Token | Value |
+| :--- | :--- |
+| `--bg` | `#1C1815` |
+| `--surface` | `#26211D` |
+| `--surface-muted` | `#2F2924` |
+| `--border` | `#3A332C` |
+| `--border-strong` | `#4D443B` |
+| `--text` | `#F5F0E8` |
+| `--text-secondary` | `#CFC6B8` |
+| `--text-muted` | `#A39A8D` |
+| `--primary` | `#8B7DF5` |
+| `--primary-hover` | `#A094F8` |
+| `--primary-soft` | `#2D2754` |
+| `--primary-soft-text` | `#C4BCFB` |
+| `--on-primary` | `#1C1815` |
+| `--accent` | `#F5C84B` |
+| `--danger` | `#F08A5D` |
+| `--danger-soft` | `#3B2318` |
 
-Border (Light)
-#DCE5E8
+> **Penting:** di dark mode, primary lebih terang sehingga teks tombol memakai warna gelap (`--on-primary: #1C1815`), bukan putih. Putih di atas `#8B7DF5` hanya ±3.3:1 dan gagal AA.
 
-Text Primary (Light)
-#071B2B
+### 2.3 Status Colors (Tinted Badges)
 
-Text Secondary (Light)
-#3D5A70
+Logika warna tetap konvensional agar langsung dipahami. Selalu ada label teks. Badge memakai tint solid ringan dengan border tipis (tanpa blur).
 
-Text Muted (Light)
-#6B889C
+| Status | Light (bg / text / border) | Dark (bg / text / border) |
+| :--- | :--- | :--- |
+| PROGRESS | `amber-100` / `amber-800` / `amber-300` | `amber-400/15` / `amber-300` / `amber-400/30` |
+| SELESAI | `emerald-100` / `emerald-800` / `emerald-300` | `emerald-400/15` / `emerald-300` / `emerald-400/30` |
+| REVISI PROGRESS | `rose-100` / `rose-800` / `rose-300` | `rose-400/15` / `rose-300` / `rose-400/30` |
+| REVISI SELESAI | `sky-100` / `sky-800` / `sky-300` | `sky-400/15` / `sky-200` / `sky-400/30` |
 
-### **Status Colors (Tinted Badges)**
+Catatan: REVISI SELESAI memakai sky (biru muda), bukan cyan, agar jelas berbeda dari indigo primary dan dari emerald.
 
-| Status          | Light Tint / Text                   | Dark Tint / Text                    |
-| --------------- | ----------------------------------- | ----------------------------------- |
-| PROGRESS        | `amber-500/12` / `amber-700`        | `amber-400/15` / `amber-300`        |
-| SELESAI         | `emerald-500/12` / `emerald-700`    | `emerald-400/15` / `emerald-300`    |
-| REVISI PROGRESS | `rose-500/12` / `rose-700`          | `rose-400/15` / `rose-300`          |
-| REVISI SELESAI  | `cyan-500/12` / `cyan-800`          | `cyan-400/15` / `cyan-200`          |
+### 2.4 Header Kolom Kanban
 
-Status badge menggunakan translucent tint (12%–15% opacity) dengan border tipis 25% opacity agar menyatu dengan gaya Hybrid Glass.
+Setiap kolom memiliki **titik warna kecil (8px)** di samping judul, memakai warna status yang sama. Background kolom tetap `--surface-muted`. Jangan mewarnai seluruh kolom.
 
-### **Dark Mode**
+---
 
-| Token            | Dark                        |
-| ---------------- | --------------------------- |
-| Background       | `#071B2B`                   |
-| Surface (Solid)  | `#0D253A`                   |
-| Glass Card       | `rgba(13, 37, 58, 0.78)`    |
-| Surface Elevated | `#14334C`                   |
-| Border           | `#1B3F60`                   |
-| Text Primary     | `#EEEEEE`                   |
-| Text Secondary   | `#B9E4E8`                   |
-| Primary          | `#167D8D`                   |
-| Accent           | `#B9E4E8`                   |
+## 3. Typography
 
-## **3. Typography**
+Font: **Plus Jakarta Sans** (tidak memakai Inter).
 
-[Modern Fintech CRM & SaaS Dashboard | UX UI Case Study (11) | Images :: Behance](https://images.openai.com/static-rsc-4/Yha9-mIz50-A9W-_AMMEU7xaZOc-4FC6Uto3FRUwwogGcyUbQUkN9HSNExXi_4G34iSA0QY-x42MmiSQGReKywXtL2yXCzplOwYTgkz2kftLuaNorcJ6yX1P18V0j9pPRc9qH7YgQdNuYAFy-VFy2TiF6XhdL6JzA3sWHMMSPOU?purpose=inline)
-
-[behance.net](https://www.behance.net/gallery/245057705/Modern-Fintech-CRM-SaaS-Dashboard-UX-UI-Case-Study/modules/1415270435?utm_source=chatgpt.com)
-
-Font: Plus Jakarta Sans
-
-| Element       | Size | Weight |
-| ------------- | ---- | ------ |
-| Page Title    | 24px | 600    |
-| Section Title | 16px | 600    |
-| Card Title    | 14px | 600    |
-| Body          | 14px | 400    |
-| Label         | 12px | 500    |
-| Metadata      | 12px | 400    |
-| Button        | 14px | 500    |
+| Element | Size | Weight |
+| :--- | :--- | :--- |
+| Page Title | 26px | 600 |
+| Section Title | 17px | 600 |
+| Card Title (R#) | 15px | 600 |
+| Body | 15px | 400 |
+| Label | 13px | 500 |
+| Metadata | 13px | 400 |
+| Button | 15px | 500 |
 
 Rules:
-
-- Hindari font terlalu besar untuk dashboard.
-- Gunakan line-height yang nyaman dibaca.
-- Jangan menggunakan uppercase pada semua heading.
+- Ukuran minimum teks apa pun: 13px.
+- Line-height body 1.5.
+- Jangan uppercase pada semua heading.
 - Uppercase hanya untuk status dan label laporan yang memang mengikuti format kantor.
+- Angka statistik di dashboard boleh 28–32px, tetapi tidak lebih besar.
 
-## **4. Layout System**
+---
 
-[Shadcn Sidebar Layouts Blocks – Shadcnuikit.com](https://images.openai.com/static-rsc-4/i4PIl8N4e--_lhgBtTFELc6sy7D0SiMdk6qOEtSTue51biFafy30Cuk9-HN8trVdDAwoK56cb6DZ8ILys_F3EaXiifuDH-yz6dXitomyB8RoX2c_MlfJ5K1RiVhp51ChXW4Ukuwj6CUAyhbuRwKaSIVwQvob_M04RFC7wW1vDSA?purpose=inline)
-
-[shadcnuikit.com](https://shadcnuikit.com/blocks/dashboard-ui/sidebar-layouts?utm_source=chatgpt.com)
-
-### **Application Layout**
+## 4. Layout System
 
 ```
 ┌──────────────────────────────────────────────────────────┐
-│ TracerLog                                                │
-├──────────────┬───────────────────────────────────────────┤
-│              │                                           │
-│ Sidebar      │ Main Content                              │
-│              │                                           │
-│ Dashboard    │ Page Header                               │
-│ Kanban Board │                                           │
-│ Daily Report │ Page Content                               │
-│ Work History │                                           │
-│              │                                           │
-│ Settings     │                                           │
-│              │                                           │
-│              │                                           │
-│ Profile      │                                           │
-└──────────────┴───────────────────────────────────────────┘
+│ ┌───────────────┬──────────────────────────────────────┐ │
+│ │ DailyLog      │                                      │ │
+│ │               │ Page Header                          │ │
+│ │ WORKSPACE     │                                      │ │
+│ │ Dashboard     │ Page Content                         │ │
+│ │ Task Mgmt     │                                      │ │
+│ │ Daily Report  │                                      │ │
+│ │ Work History  │                                      │ │
+│ │               │                                      │ │
+│ │ ADMIN         │                                      │ │
+│ │ Admin Report  │                                      │ │
+│ │               │                                      │ │
+│ │ Settings      │                                      │ │
+│ └───────────────┴──────────────────────────────────────┘ │
+└──────────────────────────────────────────────────────────┘
 ```
 
-### **Sidebar**
-
-- Width: 220px.
-- Background: Surface.
-- Border-right: 1px solid border color.
-- Logo text: TracerLog.
-- Navigation icons menggunakan Lucide.
-- Active navigation menggunakan muted green background.
+### Sidebar
+- Width: 240px (mode ciut: 72px, icon-only).
+- Background: `--surface`.
+- Border-right: 1px solid `--border`.
+- Logo: wordmark **DailyLog** dengan satu titik atau huruf "L" berwarna `--accent`.
+- Ikon navigasi: Lucide, 20px.
+- Item aktif: background `--primary-soft`, teks `--primary-soft-text`, indikator kiri 3px `--primary`.
 - Profile section di bagian bawah.
-- Sidebar dapat collapse di layar kecil.
+- Collapse manual (state tersimpan di `localStorage`) dan otomatis di layar kecil.
 
-### **Main Content**
-
+### Main Content
 - Max-width: 1440px.
-- Padding desktop: 24px.
-- Page header memiliki title, description singkat, dan action button.
-- Content menggunakan spacing yang konsisten.
+- Padding desktop: 24px (mobile: 16px).
+- Page header: title, deskripsi singkat, action button di kanan.
 
-## **5. Dashboard UI**
+---
 
-[Zendo — Task Management Made Simple](https://images.openai.com/static-rsc-4/0Ar-Vl886-0WJ1EJrTHKl6vu6A8z4VdjwHSuJEDsyrV0uZMptjmTh4sI_jpKULEEutTdBLY-zg4lko8Z4--VeyvGurTohp_IvQ8De4iRCBssqOj0PTFnehrHqv8f45d6CoZ_wrNMBZS3VXdihZChbzWitSQaOw86Gxhh0JWPwwQ?purpose=inline)
-
-[myzendo.vercel.app](https://myzendo.vercel.app/?utm_source=chatgpt.com)
-
-Dashboard tidak perlu terlalu banyak widget.
+## 5. Dashboard UI
 
 ```
 ┌──────────────────────────────────────────────────────────┐
-│ Dashboard                             + Add Work         │
-│ Ringkasan pekerjaan hari ini                            │
+│ Dashboard                             [+ Tambah Pekerjaan]│
+│ Senin, 30 November 2026                                  │
 ├──────────────────────────────────────────────────────────┤
-│                                                          │
-│  Total Work    Selesai       Progress       Revisi       │
-│  12            7             3              2            │
-│                                                          │
+│  Total Hari Ini   Selesai     Dalam Proses    Revisi     │
+│  12               7           3               2          │
 ├──────────────────────────────────────────────────────────┤
-│ Recent Work                            View all →        │
-│                                                          │
-│ R# 2610240    GIS       REVISI SELESAI                  │
-│ R# 2611138    GIS       PROGRESS                        │
-│ R# 2611140    ABC       SELESAI                         │
-│                                                          │
+│ Pekerjaan Terbaru                      Lihat semua →     │
+│ R# 2610240    GIS       REVISI SELESAI                   │
+│ R# 2611138    GIS       PROGRESS                         │
+│ R# 2611140    ABC       SELESAI                          │
 ├──────────────────────────────────────────────────────────┤
-│ Daily Report                                             │
-│ Lihat atau generate laporan hari ini                     │
-│                                    Open Report →         │
+│ Laporan Harian                                           │
+│ Lihat atau buat laporan hari ini                         │
+│                                    [Buka Laporan →]      │
 └──────────────────────────────────────────────────────────┘
 ```
 
 Guidelines:
-
-- Statistik menggunakan angka sederhana.
-- Hindari chart pada MVP.
-- Recent Work menggunakan compact list.
+- Statistik berupa angka sederhana; titik warna kecil sebagai penanda, bukan ikon besar.
+- Tanpa chart pada MVP.
+- Pekerjaan Terbaru memakai compact list.
 - Quick action mudah dijangkau.
+- Boleh ada sapaan singkat yang ramah (misal "Selamat siang, Elfrian"), satu baris saja.
 
-## **6. Kanban Board UI**
+---
 
-[Quantix UI • Craftwork](https://images.openai.com/static-rsc-4/oOvAklYZfIQoaYEn7LQXG5bt3FVuNZTzcBo75SviAot1bMMbSLtTqqcRnguVoj5q5RzLjZUjKhRdTgaaB0T_ErMHBpmT0vRGnPbm5DpUmSPEFRr6Z1D-uJutbBZ4YGKhfBIO_HuIMeJM6pU3uBuwpA6WXgF9KSVF4_bdDD26Xkw?purpose=inline)
+## 6. Task Management (Kanban Board) UI
 
-[craftwork.design](https://craftwork.design/product/quantix-ui-modern-admin-analytics-dashboa?utm_source=chatgpt.com)
+Kolom: `PROGRESS` · `SELESAI` · `REVISI PROGRESS` · `REVISI SELESAI`
 
 ```
 ┌───────────────────────────────────────────────────────────────┐
-│ Kanban Board                              + Add Work          │
-│ Kelola pekerjaan berdasarkan status                           │
+│ Task Management                       [+ Tambah Pekerjaan]    │
+│ Kelola alur pekerjaan dan geser kartu antar status            │
 ├───────────────────────────────────────────────────────────────┤
-│ Search R# / Customer                 Filter Date               │
+│ [Cari R# / Customer]                       [Filter Tanggal]   │
 ├───────────────────────────────────────────────────────────────┤
-│                                                               │
-│ PROGRESS        SELESAI         REVISI PROGRESS  REVISI SELESAI│
-│ ────────        ───────         ───────────────  ──────────────│
-│                                                               │
-│ ┌───────────┐   ┌───────────┐   ┌───────────┐  ┌───────────┐ │
-│ │ R# 2611138│   │ R# 2610240│   │ R# 2611140│  │ R# 2611100│ │
-│ │ GIS       │   │ GIS       │   │ ABC       │  │ XYZ       │ │
-│ │           │   │           │   │           │  │           │ │
-│ └───────────┘   └───────────┘   └───────────┘  └───────────┘ │
-│                                                               │
-│ + Add Work       + Add Work      + Add Work      + Add Work   │
+│ ● PROGRESS     ● SELESAI    ● REVISI PROGRESS ● REVISI SELESAI│
+│ ┌───────────┐ ┌───────────┐ ┌───────────┐    ┌───────────┐   │
+│ │ R# 2611138│ │ R# 2610240│ │ R# 2611140│    │ R# 2611100│   │
+│ │ GIS       │ │ GIS       │ │ ABC       │    │ XYZ       │   │
+│ └───────────┘ └───────────┘ └───────────┘    └───────────┘   │
+│ + Tambah       + Tambah      + Tambah         + Tambah       │
 └───────────────────────────────────────────────────────────────┘
 ```
 
-### **Work Card**
+### Work Card
+- Background `--surface`, border 1px `--border`.
+- Radius: 12px. Padding: 12–14px.
+- Tanpa shadow (atau shadow sangat tipis).
+- R# sebagai heading, customer sebagai teks sekunder.
+- Status tidak ditampilkan di dalam card (sudah ditunjukkan kolomnya).
+- Notes indicator: ikon kecil (Lucide `sticky-note` / `lock`).
+- Hover: border menjadi `--border-strong`, cursor pointer, tanpa scale animation.
+- Saat di-drag: border `--primary`, background `--primary-soft`, sedikit transparan.
+- Drop zone kolom: highlight `--primary-soft` dengan border putus-putus `--primary`.
+- Saat kartu dipindah ke SELESAI: animasi centang halus (≤ 300ms), dinonaktifkan jika `prefers-reduced-motion`.
 
-[Saga - AI workspace for your notes, docs, and tasks](https://images.openai.com/static-rsc-4/pmuAOByWUSkoz2-df9Gzs0jkj2aPYv_duFK7_HD7mJKAeJWlQJ4epv8mBsESfsqbW-CgIh4tw6KD4bKb46mC-3lhh1his7_iQmP9SN_1b2Xkc6AiqB0M9B-PZzvJVUo9PTJ0E3-Rnak0DoK3ymdGfGMmWHRn00QbN4-fvuYjuSM?purpose=inline)
+---
 
-Card design:
-
-- Background putih.
-- Border tipis.
-- Radius: 8px.
-- Padding: 12px.
-- Shadow minimal atau tanpa shadow.
-- R# menjadi heading.
-- Customer sebagai secondary text.
-- Status tidak perlu ditampilkan di dalam card jika sudah berada pada column status yang sama.
-- Notes indicator berupa icon kecil.
-
-Hover state:
-
-- Border sedikit lebih jelas.
-- Cursor pointer.
-- Tidak ada scale animation.
-
-## **7. Work Detail Modal**
-
-[Task dialog box concept by Sergi Arevalo on Dribbble](https://images.openai.com/static-rsc-4/AGrUQQGO7-uuNJx3h6DPPjLSsfJNhKU1XK3tWHrqeJ8093EMps2JCgbxyigBRHOVDOmJ7FLpZXZLBKgPkLJ8KTLDhsfzfTtefy9OemRMYXxyuzHg5xhLg4PCWt2Q6RfdJcCYVTBBzS52ZkW_UGWlKL9gH3ZUCww9lTYUvoYRqvM?purpose=inline)
-
-[dribbble.com](https://dribbble.com/shots/25869901-Task-dialog-box-concept?utm_source=chatgpt.com)
-
-Modal digunakan untuk melihat dan mengedit detail work.
+## 7. Work Detail Modal
 
 ```
 ┌──────────────────────────────────────────────┐
-│ Work Detail                         ×       │
+│ Detail Pekerjaan                       ×     │
 ├──────────────────────────────────────────────┤
-│ R#                                          │
-│ [ 2610240                                ]  │
-│                                              │
-│ Customer                                    │
-│ [ GIS                                    ]  │
-│                                              │
-│ Status                                      │
-│ [ REVISI SELESAI                       ▼ ]  │
-│                                              │
-│ Work Date                                   │
-│ [ 13 November 2026                      ]  │
-│                                              │
-│ Notes                                       │
-│ ┌────────────────────────────────────────┐  │
-│ │ Area: 12, 14, 18                       │  │
-│ │ SO: perlu dibuat                       │  │
-│ └────────────────────────────────────────┘  │
-│                                              │
+│ R#                                           │
+│ [ 2610240                                 ]  │
+│ Customer                                     │
+│ [ GIS                                     ]  │
+│ Status                                       │
+│ [ REVISI SELESAI                        ▼ ]  │
+│ Tanggal Kerja                                │
+│ [ 13 November 2026                        ]  │
+│ Catatan Internal                             │
+│ ┌──────────────────────────────────────────┐ │
+│ │ Area: 12, 14, 18                         │ │
+│ └──────────────────────────────────────────┘ │
+│ Catatan ini tidak ikut dalam laporan.        │
 ├──────────────────────────────────────────────┤
-│ Delete                       Cancel  Save   │
+│ [Hapus]                     [Batal] [Simpan] │
 └──────────────────────────────────────────────┘
 ```
 
 Rules:
+- Max-width 520px, radius 16px. Mobile: full-screen.
+- Textarea catatan dapat diperbesar.
+- Simpan = primary. Hapus = destructive (`--danger`).
+- Tutup dengan Escape atau klik overlay (dengan peringatan jika ada perubahan belum disimpan).
+- Konfirmasi sebelum hapus.
+- Helper text "tidak ikut dalam laporan" di bawah catatan untuk menenangkan pengguna.
 
-- Modal max-width: 520px.
-- Notes textarea dapat diperbesar.
-- Save button menjadi primary.
-- Delete button menggunakan destructive styling.
-- Close modal dengan Escape.
-- Konfirmasi sebelum delete.
+---
 
-## **8. Daily Report UI**
+## 8. Daily Report UI
 
-[Automate Weekly Data Reports With AI | Contextflo Blog](https://images.openai.com/static-rsc-4/VJjpIpWH-vSEIjACKRW_kVMwV6l6oZTwPHwkfTHNrESFgPhnTxNPbskSB8hCfHoEbU6e0NDhVaXrTEan7TD_a0MNcb6g2-XnDdLxzLoDW1iSfVRQJbK17IlGvpMKWny005z1MIiUAEZSoLupb09WhwoIzOZ-RpGcuYQZrSScYMc?purpose=inline)
-
-[contextflo.com](https://contextflo.com/blog/creating-reports-with-ai?utm_source=chatgpt.com)
-
-Daily Report merupakan halaman yang paling penting setelah Kanban Board.
+Halaman terpenting setelah Kanban Board.
 
 ```
 ┌──────────────────────────────────────────────────────────┐
-│ Daily Report                                             │
-│ Generate laporan pekerjaan harian                        │
+│ Laporan Harian                                           │
+│ Buat laporan pekerjaan harian                            │
 ├──────────────────────────────────────────────────────────┤
-│                                                          │
-│ Report Date                                              │
+│ Tanggal Laporan                                          │
 │ [ Jumat, 13 November 2026           ]                    │
-│                                                          │
 │ ┌──────────────────────────────────────────────────────┐ │
 │ │ Rekap laporan, Jumat 13 - 11 - 2026                  │ │
 │ │ Nama : Elfrian T. Setiawan                           │ │
@@ -333,23 +304,21 @@ Daily Report merupakan halaman yang paling penting setelah Kanban Board.
 │ │ R# 2610240 / GIS / REVISI SELESAI                    │ │
 │ │ R# 2611138 / GIS / PROGRESS                          │ │
 │ └──────────────────────────────────────────────────────┘ │
-│                                                          │
-│                         [ Copy Report ]                  │
-│                                                          │
+│              [Simpan Laporan]  [ Salin Laporan ]         │
 └──────────────────────────────────────────────────────────┘
 ```
 
 Guidelines:
+- Preview plain text, font monospace atau sans-serif sederhana, ukuran min 15px.
+- **Salin Laporan** = primary CTA, ukuran besar (tinggi 44px).
+- **Simpan Laporan** = tombol sekunder (outline).
+- Feedback lewat toast: "Laporan tersalin, tinggal paste ke WhatsApp!"
+- Catatan internal tidak pernah tampil di preview.
+- Mobile: tombol Salin Laporan sticky di bawah.
 
-- Preview menggunakan plain text style.
-- Font preview: monospace atau sans-serif sederhana.
-- Copy Report menjadi primary CTA.
-- Feedback copy menggunakan toast.
-- Notes tidak pernah ditampilkan di report preview.
+---
 
-## **9. Component Design System**
-
-Reusable components:
+## 9. Component Design System
 
 ```
 components/
@@ -364,101 +333,120 @@ components/
 │   ├── AppDropdown.vue
 │   ├── AppDatePicker.vue
 │   └── AppEmptyState.vue
-│
 ├── work/
 │   ├── WorkCard.vue
 │   ├── WorkForm.vue
 │   ├── WorkDetailModal.vue
 │   ├── WorkNotes.vue
 │   └── WorkStatusBadge.vue
-│
 ├── kanban/
 │   ├── KanbanBoard.vue
 │   └── KanbanColumn.vue
-│
 └── report/
     ├── ReportPreview.vue
     └── ReportGenerator.vue
 ```
 
-### **Spacing Scale**
+### Spacing Scale
 
 | Token | Value |
-| ----- | ----- |
-| 1     | 4px   |
-| 2     | 8px   |
-| 3     | 12px  |
-| 4     | 16px  |
-| 5     | 20px  |
-| 6     | 24px  |
-| 8     | 32px  |
-| 10    | 40px  |
+| :--- | :--- |
+| 1 | 4px |
+| 2 | 8px |
+| 3 | 12px |
+| 4 | 16px |
+| 5 | 20px |
+| 6 | 24px |
+| 8 | 32px |
+| 10 | 40px |
 
-### **Radius**
+### Radius
 
 | Element | Radius |
-| ------- | ------ |
-| Input   | 6px    |
-| Button  | 6px    |
-| Card    | 8px    |
-| Modal   | 12px   |
-| Badge   | 4px    |
+| :--- | :--- |
+| Input | 8px |
+| Button | 8px |
+| Badge | 6px |
+| Card | 12px |
+| Column | 12px |
+| Modal | 16px |
+| Toast | 12px |
 
-### **Interaction**
-
+### Interaction
 - Transition: 150ms ease.
-- Focus ring: muted green.
-- Button hover: slight color shift.
-- Modal: subtle fade.
-- Toast: short slide/fade.
-- Drag-and-drop: subtle highlight.
-- Respect `prefers-reduced-motion`.
+- Focus ring: 2px `--primary` dengan offset 2px (selalu terlihat saat navigasi keyboard).
+- Button hover: pergeseran warna ke `--primary-hover`.
+- Modal: fade halus.
+- Toast: slide/fade singkat, tampil ±3 detik.
+- Drag-and-drop: highlight lembut.
+- Hormati `prefers-reduced-motion`.
 
-## **10. Responsive Behavior**
+### Empty State & Microcopy
+Empty state memakai ilustrasi/ikon sederhana (Lucide atau SVG ringan dengan warna `--primary-soft` dan `--accent`), judul singkat, satu kalimat penjelasan, dan satu tombol aksi.
 
-| Breakpoint        | Layout                                               |
-| ----------------- | ---------------------------------------------------- |
-| Desktop ≥ 1280px  | Full sidebar + 4-column Kanban                       |
-| Tablet 768–1279px | Collapsible sidebar + horizontally scrollable Kanban |
-| Mobile < 768px    | Compact navigation + Kanban horizontal scroll        |
+| Konteks | Copy |
+| :--- | :--- |
+| Dashboard kosong | "Belum ada kerjaan hari ini. atau catat pekerjaan pertama." |
+| Kolom Kanban kosong | "Belum ada pekerjaan di sini." |
+| Riwayat kosong | "Belum ada riwayat. Pekerjaan yang kamu catat akan muncul di sini." |
+| Salin berhasil | "Laporan tersalin, tinggal paste ke WhatsApp!" |
+| Simpan berhasil | "Pekerjaan tersimpan." |
+| Hapus (konfirmasi) | "Hapus pekerjaan ini? Tindakan ini tidak bisa dibatalkan." |
+
+Tone: hangat, singkat, sopan. Tidak lebay, tidak memakai slang berat (agar nyaman untuk pengguna lintas generasi).
+
+---
+
+## 10. Responsive Behavior
+
+| Breakpoint | Layout |
+| :--- | :--- |
+| Desktop ≥ 1280px | Sidebar penuh + Kanban 4 kolom |
+| Tablet 768–1279px | Sidebar collapsible + Kanban scroll horizontal |
+| Mobile < 768px | Navigasi ringkas + Kanban scroll horizontal |
 
 Mobile priorities:
+- Tambah Pekerjaan tetap mudah dijangkau.
+- Work detail full-screen modal.
+- Preview laporan nyaman dibaca.
+- Tombol Salin Laporan sticky di bawah.
+- Tidak memaksakan empat kolom Kanban tampil sekaligus.
 
-- Add Work tetap mudah diakses.
-- Work detail menggunakan full-screen modal.
-- Report preview nyaman dibaca.
-- Copy Report button sticky di bagian bawah halaman report.
-- Tidak memaksakan empat column Kanban tampil sekaligus.
+---
 
-## **11. UX Rules**
+## 11. UX Rules
 
-- Semua form harus memiliki label yang jelas.
-- Jangan mengandalkan placeholder sebagai label.
-- Setiap action harus memberikan feedback.
+- Semua form punya label jelas; jangan mengandalkan placeholder sebagai label.
+- Setiap aksi memberi feedback (toast atau perubahan state).
 - Jangan menghapus work tanpa konfirmasi.
-- Search harus bekerja berdasarkan R# dan customer.
-- Filter tanggal harus konsisten.
-- Empty state harus menjelaskan apa yang dapat dilakukan pengguna.
+- Search bekerja berdasarkan R# dan customer.
+- Filter tanggal konsisten di semua halaman.
+- Empty state menjelaskan apa yang bisa dilakukan pengguna.
 - Jangan membuat dashboard penuh statistik yang tidak dibutuhkan.
-- Hindari gradient, glassmorphism, glow, dan excessive shadow.
-- Hindari emoji sebagai pengganti icon UI.
+- **Playful hanya di aksen warna, radius, microcopy, empty state, toast, dan logo.** Area kerja tetap tenang.
+- Hybrid glass digunakan secara terkendali pada panel/kartu utama (`glass-card`) agar tetap ringan dan mudah dibaca di light maupun dark mode.
+- Hindari emoji sebagai pengganti ikon UI.
 - Tidak menggunakan font Inter.
-- Jangan menambahkan animasi dekoratif yang tidak mendukung workflow.
+- Tidak ada animasi dekoratif yang tidak mendukung workflow.
+- Warna tidak boleh menjadi satu-satunya pembeda informasi.
+- Aksen kuning (`--accent`) tidak dipakai sebagai warna teks.
 
-## **12. Final Design Acceptance Criteria**
+---
 
-- Visual clean dan konsisten.
-- Tidak ada dekorasi berlebihan.
+## 12. Final Design Acceptance Criteria
+
+- Visual hangat, bersih, dan konsisten.
+- Tidak ada dekorasi berlebihan atau elemen yang hanya dekoratif tanpa fungsi.
 - Dashboard mudah dipahami dalam sekali lihat.
-- Kanban nyaman digunakan untuk pekerjaan harian.
-- Work card ringkas dan mudah dipindai.
+- Kanban nyaman untuk pekerjaan harian; kartu ringkas dan mudah dipindai.
 - Work detail mudah diedit.
-- Notes terpisah dari laporan.
-- Daily Report preview menyerupai output WhatsApp.
-- Copy Report mudah ditemukan.
+- Catatan internal terpisah dari laporan.
+- Preview Daily Report menyerupai output WhatsApp.
+- Salin Laporan mudah ditemukan.
 - Light mode dan dark mode konsisten.
-- Responsive pada desktop, tablet, dan mobile.
-- Semua komponen menggunakan design tokens.
-- Tidak ada elemen UI yang hanya bersifat dekoratif tanpa fungsi.
+- Semua teks lolos kontras WCAG AA (≥ 4.5:1), komponen UI ≥ 3:1.
+- Terbaca dan nyaman dipakai oleh pengguna usia 50+ (font min 13px, body 15px, target klik besar).
+- Responsif di desktop, tablet, dan mobile.
+- Semua komponen memakai design tokens.
 
-**Kesimpulan design direction:** TracerLog harus terlihat seperti tool kerja profesional yang sederhana, bukan dashboard showcase. Prioritaskan readability, density yang pas, dan kecepatan interaksi.
+**Kesimpulan:** DailyLog harus terasa seperti studio kerja yang rapi dan ramah: hangat dan sedikit playful, tetapi tetap alat kerja profesional yang cepat dan mudah dipakai siapa pun.

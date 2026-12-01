@@ -85,8 +85,15 @@ export const workRepository = {
   },
 
   async delete(id: string): Promise<boolean> {
-    const count = await db.works.where('id').equals(id).delete()
-    return count > 0
+    let deleted = false
+    await db.transaction('rw', db.works, db.workAttachments, async () => {
+      const count = await db.works.where('id').equals(id).delete()
+      if (count > 0) {
+        await db.workAttachments.where('workId').equals(id).delete()
+        deleted = true
+      }
+    })
+    return deleted
   },
 
   async search(query: string, date?: string): Promise<Work[]> {

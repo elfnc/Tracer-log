@@ -37,7 +37,7 @@ function toggleCollapse() {
 
 const taskNav = [
   { to: '/', label: 'Dashboard', icon: LayoutDashboard },
-  { to: '/kanban', label: 'Kanban Board', icon: Columns3 },
+  { to: '/kanban', label: 'Task Management', icon: Columns3 },
   { to: '/report', label: 'Daily Report', icon: FileText },
   { to: '/history', label: 'Work History', icon: History },
 ]
@@ -58,11 +58,13 @@ const adminNav = [
       :class="isCollapsed ? 'justify-center' : 'justify-between'"
     >
       <div class="flex items-center gap-2.5 min-w-0">
-        <div class="flex size-8 shrink-0 items-center justify-center rounded-[6px] bg-primary text-white shadow-xs">
+        <div class="flex size-8 shrink-0 items-center justify-center rounded-[6px] bg-primary text-[var(--on-primary)] shadow-xs">
           <ClipboardList class="size-4.5" />
         </div>
         <div v-if="!isCollapsed" class="flex flex-col min-w-0">
-          <span class="truncate text-base font-semibold leading-tight tracking-tight text-ink">DailyLog</span>
+          <span class="truncate text-base font-semibold leading-tight tracking-tight text-ink">
+            DailyLog<span class="text-accent font-extrabold">.</span>
+          </span>
           <span class="text-[11px] leading-none text-muted">Log it. Report it.</span>
         </div>
       </div>
@@ -93,13 +95,13 @@ const adminNav = [
 
     <!-- Navigation Menu Items -->
     <nav class="flex-1 space-y-4 p-2 overflow-y-auto">
-      <!-- Task Management Module -->
+      <!-- Workspace Module -->
       <div class="space-y-1">
         <p
           v-if="!isCollapsed"
           class="px-3 pb-1 text-[10px] font-semibold uppercase tracking-wider text-muted"
         >
-          Task Management
+          Workspace
         </p>
         <RouterLink
           v-for="item in taskNav"
