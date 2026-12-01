@@ -33,8 +33,6 @@ const sortedWorks = computed(() => {
   return [...props.works].sort((a, b) => a.createdAt.localeCompare(b.createdAt))
 })
 
-const isCompact = computed(() => sortedWorks.value.length > 6)
-
 const formattedDate = computed(() => {
   try {
     const parsed = parseISO(props.reportDate)
@@ -92,15 +90,20 @@ function getDisplayDescription(desc: string): string {
 </script>
 
 <template>
-  <div class="pearl-card" :class="{ compact: isCompact }">
+  <div class="pearl-card">
     <span class="rotary" aria-hidden="true"></span>
     <span class="crop tl" aria-hidden="true"></span>
     <span class="crop tr" aria-hidden="true"></span>
     <span class="crop bl" aria-hidden="true"></span>
     <span class="crop br" aria-hidden="true"></span>
 
-    <div class="head">
-      <h1>Rekap Laporan<br />Harian</h1>
+    <!-- Horizontal Compact Header -->
+    <header class="head">
+      <div class="head-title">
+        <span class="eyebrow">DailyLog Editorial Report</span>
+        <h1>Rekap Laporan Harian</h1>
+      </div>
+
       <div class="meta-pills">
         <span class="datepill glass">{{ formattedDate }}</span>
         <span v-if="formattedTimeSlot" class="timepill">
@@ -111,75 +114,89 @@ function getDisplayDescription(desc: string): string {
           <span>{{ formattedTimeSlot }}</span>
         </span>
       </div>
-    </div>
+    </header>
 
-    <div class="profile glass">
-      <div class="avatar">{{ profileInitials }}</div>
-      <div>
-        <div class="pname">{{ profile.name || 'Nama Tracer' }}</div>
-        <div class="chips">
-          <span v-if="profile.division" class="chip">{{ profile.division }}</span>
-          <span v-if="profile.position" class="chip">{{ profile.position }}</span>
-        </div>
-      </div>
-    </div>
-
-    <div class="summary glass">
-      <div class="sum-top">
-        <div class="sum-count">
-          <span class="total">{{ sortedWorks.length }}</span>
-          <span class="tlabel">pekerjaan hari ini</span>
-        </div>
-
-        <div class="sum-pills">
-          <span class="sum-pill is-done">
-            <em :style="{ background: STATUS_TOKENS.SELESAI.c }"></em>
-            <b>{{ selesaiCount }}</b>
-            <span>Selesai</span>
-          </span>
-          <span class="sum-pill is-prog">
-            <em :style="{ background: STATUS_TOKENS.PROGRESS.c }"></em>
-            <b>{{ progressCount }}</b>
-            <span>Progress</span>
-          </span>
+    <!-- Profile (40%) & Summary (60%) Horizontal Section -->
+    <section class="overview-grid">
+      <div class="profile glass">
+        <div class="avatar">{{ profileInitials }}</div>
+        <div class="pinfo">
+          <div class="pname">{{ profile.name || 'Nama Tracer' }}</div>
+          <div class="chips">
+            <span v-if="profile.division" class="chip">{{ profile.division }}</span>
+            <span v-if="profile.position" class="chip">{{ profile.position }}</span>
+          </div>
         </div>
       </div>
 
-      <div class="pbar-wrap">
-        <div class="pbar">
-          <div class="pbar-fill" :style="{ width: `${completionRate}%` }"></div>
-        </div>
-        <span class="pbar-pct">{{ completionRate }}% Selesai</span>
-      </div>
-    </div>
+      <div class="summary glass">
+        <div class="sum-top">
+          <div class="sum-count">
+            <span class="total">{{ sortedWorks.length }}</span>
+            <span class="tlabel">pekerjaan</span>
+          </div>
 
-    <div class="listh">Detail pekerjaan</div>
+          <div class="sum-pills">
+            <span class="sum-pill">
+              <em :style="{ background: STATUS_TOKENS.SELESAI.c }"></em>
+              <b>{{ selesaiCount }}</b>
+              <span>Selesai</span>
+            </span>
+            <span class="sum-pill">
+              <em :style="{ background: STATUS_TOKENS.PROGRESS.c }"></em>
+              <b>{{ progressCount }}</b>
+              <span>Progress</span>
+            </span>
+          </div>
+        </div>
+
+        <div class="pbar-wrap">
+          <div class="pbar">
+            <div class="pbar-fill" :style="{ width: `${completionRate}%` }"></div>
+          </div>
+          <span class="pbar-pct">{{ completionRate }}% Selesai</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Task List -->
+    <div class="listh">
+      <span>Detail Pekerjaan</span>
+      <span class="list-count">{{ sortedWorks.length }} item</span>
+    </div>
 
     <ol v-if="sortedWorks.length > 0" class="jobs">
-      <li v-for="w in sortedWorks" :key="w.id" class="job glass">
-        <div class="job-top">
-          <div class="jno">
-            <span>{{ w.designType || 'R' }}-{{ w.rNumber }}</span>
-            <span class="cust">{{ getDisplayCustomer(w.customer) }}</span>
+      <li
+        v-for="w in sortedWorks"
+        :key="w.id"
+        class="job glass"
+        :class="{ 'is-compact': getWorkImages(w.id).length === 0 }"
+      >
+        <!-- Left: Work Info -->
+        <div class="job-info">
+          <div class="job-head">
+            <span class="jno">{{ w.designType || 'R' }}-{{ w.rNumber }}</span>
+            <span class="cust-chip">{{ getDisplayCustomer(w.customer) }}</span>
+            <span
+              class="pill"
+              :style="{
+                '--bg': STATUS_TOKENS[w.status].bg,
+                '--fg': STATUS_TOKENS[w.status].fg,
+                '--c': STATUS_TOKENS[w.status].c,
+              }"
+            >
+              {{ toTitleCase(w.status) }}
+            </span>
           </div>
-          <span
-            class="pill"
-            :style="{
-              '--bg': STATUS_TOKENS[w.status].bg,
-              '--fg': STATUS_TOKENS[w.status].fg,
-              '--c': STATUS_TOKENS[w.status].c,
-            }"
-          >
-            {{ toTitleCase(w.status) }}
-          </span>
+
+          <p v-if="w.description && w.description.trim()" class="jdesc">
+            {{ getDisplayDescription(w.description) }}
+          </p>
         </div>
 
-        <div v-if="w.description && w.description.trim()" class="jdesc">
-          {{ getDisplayDescription(w.description) }}
-        </div>
-
+        <!-- Bottom: Full-width Thumbnail Gallery -->
         <div
-          v-if="!isCompact && getWorkImages(w.id).length > 0"
+          v-if="getWorkImages(w.id).length > 0"
           class="thumbs"
           :data-count="Math.min(getWorkImages(w.id).length, 3)"
         >
@@ -193,51 +210,57 @@ function getDisplayDescription(desc: string): string {
                 ? `+${getWorkImages(w.id).length - 2}`
                 : undefined
             "
-            :style="{ backgroundImage: `url('${imgUrl}')` }"
-          ></div>
+          >
+            <img :src="imgUrl" :alt="`${w.rNumber} lampiran ${idx + 1}`" />
+          </div>
         </div>
       </li>
     </ol>
 
-    <div v-else class="empty">
+    <div v-else class="empty glass">
       <b>Belum ada pekerjaan tercatat</b>
-      Tambah pekerjaan di DailyLog, lalu buat laporan lagi.
+      <span>Tambah pekerjaan di DailyLog, lalu buat laporan lagi.</span>
     </div>
 
-    <div class="spacer"></div>
-
-    <div class="foot">
-      <span><b>DailyLog</b> Log it. Report it.</span>
+    <!-- Footer -->
+    <footer class="foot">
+      <span><b>DailyLog</b> — Log it. Report it.</span>
       <span class="cmyk" aria-hidden="true">
         <i style="background: #6fc9dc"></i>
         <i style="background: #ee7b9b"></i>
         <i style="background: #f2c94c"></i>
         <i style="background: #1f2a44"></i>
       </span>
-    </div>
+    </footer>
   </div>
 </template>
 
 <style scoped>
 .pearl-card {
   --ink: #1f2a44;
-  --muted: #66708a;
+  --muted: #5a6580;
   position: relative;
-  width: 720px;
+  width: 800px;
+  flex-shrink: 0;
+  height: auto;
   min-height: 0;
-  border-radius: 26px;
+  padding: 36px 40px;
+  border-radius: 24px;
   overflow: hidden;
   display: flex;
   flex-direction: column;
+  gap: 18px;
   color: var(--ink);
-  font-family: 'Plus Jakarta Sans Variable', 'Plus Jakarta Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  font-family:
+    'Plus Jakarta Sans Variable', 'Plus Jakarta Sans', system-ui, -apple-system, 'Segoe UI',
+    sans-serif;
   background:
-    radial-gradient(520px 420px at 0% 0%, rgba(154, 219, 232, 0.85), transparent 70%),
-    radial-gradient(460px 460px at 100% 32%, rgba(205, 189, 244, 0.75), transparent 70%),
-    radial-gradient(520px 420px at 0% 100%, rgba(255, 214, 196, 0.8), transparent 70%),
-    radial-gradient(380px 300px at 100% 100%, rgba(196, 236, 222, 0.6), transparent 70%),
+    radial-gradient(560px 380px at 0% 0%, rgba(154, 219, 232, 0.85), transparent 70%),
+    radial-gradient(480px 420px at 100% 25%, rgba(205, 189, 244, 0.75), transparent 70%),
+    radial-gradient(520px 380px at 0% 100%, rgba(255, 214, 196, 0.8), transparent 70%),
+    radial-gradient(420px 300px at 100% 100%, rgba(196, 236, 222, 0.65), transparent 70%),
     #f4f6fa;
-  box-shadow: 0 22px 48px rgba(31, 42, 68, 0.18);
+  box-shadow: 0 20px 44px rgba(31, 42, 68, 0.16);
 }
 
 /* Textile twill micro-texture */
@@ -246,24 +269,24 @@ function getDisplayDescription(desc: string): string {
   position: absolute;
   inset: 0;
   pointer-events: none;
-  opacity: 0.9;
+  opacity: 0.85;
   background:
-    repeating-linear-gradient(45deg, rgba(31, 42, 68, 0.025) 0 2px, transparent 2px 6px),
-    repeating-linear-gradient(-45deg, rgba(31, 42, 68, 0.02) 0 2px, transparent 2px 6px);
+    repeating-linear-gradient(45deg, rgba(31, 42, 68, 0.022) 0 2px, transparent 2px 6px),
+    repeating-linear-gradient(-45deg, rgba(31, 42, 68, 0.018) 0 2px, transparent 2px 6px);
 }
 
-/* Rotary cylinder concentric accent (Digital Indigo) */
+/* Rotary cylinder concentric accent */
 .rotary {
   position: absolute;
-  right: -110px;
-  top: -110px;
-  width: 340px;
-  height: 340px;
+  right: -115px;
+  top: -115px;
+  width: 320px;
+  height: 320px;
   border-radius: 50%;
   pointer-events: none;
   background: repeating-radial-gradient(
     circle,
-    rgba(91, 91, 214, 0.13) 0 1.5px,
+    rgba(91, 91, 214, 0.12) 0 1.5px,
     transparent 1.5px 14px
   );
 }
@@ -271,29 +294,29 @@ function getDisplayDescription(desc: string): string {
 /* Digital printing crop marks */
 .crop {
   position: absolute;
-  width: 18px;
-  height: 18px;
-  border: 0 solid rgba(31, 42, 68, 0.35);
+  width: 16px;
+  height: 16px;
+  border: 0 solid rgba(31, 42, 68, 0.32);
   pointer-events: none;
 }
 .crop.tl {
-  left: 16px;
-  top: 16px;
+  left: 14px;
+  top: 14px;
   border-width: 1.5px 0 0 1.5px;
 }
 .crop.tr {
-  right: 16px;
-  top: 16px;
+  right: 14px;
+  top: 14px;
   border-width: 1.5px 1.5px 0 0;
 }
 .crop.bl {
-  left: 16px;
-  bottom: 16px;
+  left: 14px;
+  bottom: 14px;
   border-width: 0 0 1.5px 1.5px;
 }
 .crop.br {
-  right: 16px;
-  bottom: 16px;
+  right: 14px;
+  bottom: 14px;
   border-width: 0 1.5px 1.5px 0;
 }
 
@@ -302,13 +325,39 @@ function getDisplayDescription(desc: string): string {
   z-index: 1;
 }
 
+.glass {
+  background: rgba(255, 255, 255, 0.62);
+  border: 1px solid rgba(255, 255, 255, 0.92);
+  border-radius: 18px;
+  box-shadow:
+    0 8px 24px rgba(31, 42, 68, 0.08),
+    inset 0 1px 0 rgba(255, 255, 255, 0.95);
+}
+
+/* Header */
 .head {
-  padding: 46px 44px 0;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+.head-title {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.eyebrow {
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #5b5bd6;
 }
 .head h1 {
   margin: 0;
-  font-size: 34px;
-  line-height: 1.1;
+  font-size: 28px;
+  line-height: 1.15;
   font-weight: 800;
   letter-spacing: -0.02em;
 }
@@ -316,24 +365,23 @@ function getDisplayDescription(desc: string): string {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 10px;
-  margin-top: 14px;
+  gap: 8px;
 }
 .datepill {
   display: inline-flex;
   align-items: center;
-  font-size: 13.5px;
+  font-size: 13px;
   font-weight: 700;
-  padding: 7px 15px;
+  padding: 7px 14px;
   border-radius: 999px;
 }
 .timepill {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  font-size: 13.5px;
+  font-size: 13px;
   font-weight: 700;
-  padding: 7px 14px;
+  padding: 7px 13px;
   border-radius: 999px;
   background: rgba(91, 91, 214, 0.13);
   border: 1px solid rgba(91, 91, 214, 0.25);
@@ -345,86 +393,91 @@ function getDisplayDescription(desc: string): string {
   flex: none;
 }
 
-.glass {
-  background: rgba(255, 255, 255, 0.58);
-  border: 1px solid rgba(255, 255, 255, 0.92);
-  border-radius: 20px;
-  box-shadow:
-    0 10px 30px rgba(31, 42, 68, 0.09),
-    inset 0 1px 0 rgba(255, 255, 255, 0.95);
+/* Profile (40%) + Summary (60%) */
+.overview-grid {
+  display: grid;
+  grid-template-columns: 2fr 3fr;
+  gap: 14px;
+  align-items: stretch;
 }
 
 .profile {
-  margin: 24px 44px 0;
-  padding: 16px 22px;
+  padding: 16px 18px;
   display: flex;
   align-items: center;
-  gap: 16px;
+  gap: 14px;
+  min-width: 0;
 }
 .avatar {
-  width: 56px;
-  height: 56px;
+  width: 50px;
+  height: 50px;
   border-radius: 50%;
   flex: none;
   display: grid;
   place-items: center;
   font-weight: 800;
-  font-size: 19px;
+  font-size: 17px;
   color: #fff;
   background:
     repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.16) 0 3px, transparent 3px 7px),
     linear-gradient(135deg, #6fc9dc, #8f7fe0);
   box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.85);
 }
+.pinfo {
+  min-width: 0;
+  flex: 1;
+}
 .pname {
-  font-size: 20px;
+  font-size: 17px;
   font-weight: 800;
   letter-spacing: -0.01em;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
 }
 .chips {
   display: flex;
-  gap: 8px;
+  gap: 6px;
   margin-top: 6px;
   flex-wrap: wrap;
 }
 .chip {
-  font-size: 12.5px;
-  font-weight: 600;
-  padding: 4px 11px;
+  font-size: 12px;
+  font-weight: 700;
+  padding: 3px 9px;
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.75);
+  background: rgba(255, 255, 255, 0.82);
   box-shadow: inset 0 0 0 1px rgba(31, 42, 68, 0.08);
   color: #3c4766;
 }
 
 .summary {
-  margin: 14px 44px 0;
-  padding: 18px 22px;
+  padding: 16px 20px;
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  justify-content: space-between;
+  gap: 12px;
 }
 .sum-top {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 16px;
+  gap: 12px;
   flex-wrap: wrap;
 }
 .sum-count {
   display: flex;
   align-items: baseline;
-  gap: 10px;
+  gap: 8px;
 }
 .total {
-  font-size: 36px;
+  font-size: 32px;
   line-height: 1;
   font-weight: 800;
   letter-spacing: -0.03em;
   font-variant-numeric: tabular-nums;
 }
 .tlabel {
-  font-size: 14px;
+  font-size: 13.5px;
   font-weight: 600;
   color: var(--muted);
 }
@@ -438,63 +491,71 @@ function getDisplayDescription(desc: string): string {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 6px 12px;
+  padding: 5px 11px;
   border-radius: 999px;
   font-size: 12.5px;
   font-weight: 700;
-  background: rgba(255, 255, 255, 0.78);
+  background: rgba(255, 255, 255, 0.82);
   box-shadow: inset 0 0 0 1px rgba(31, 42, 68, 0.08);
   color: #2f3a56;
 }
 .sum-pill em {
-  width: 9px;
-  height: 9px;
+  width: 8px;
+  height: 8px;
   border-radius: 50%;
   display: inline-block;
 }
 .pbar-wrap {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 10px;
 }
 .pbar {
   flex: 1;
-  height: 10px;
+  height: 9px;
   border-radius: 999px;
-  background: rgba(31, 42, 68, 0.08);
+  background: rgba(31, 42, 68, 0.09);
   overflow: hidden;
 }
 .pbar-fill {
   height: 100%;
   border-radius: 999px;
   background: linear-gradient(90deg, #3cc9a0, #2ab58d);
-  transition: width 220ms ease;
 }
 .pbar-pct {
   font-size: 12.5px;
-  font-weight: 700;
+  font-weight: 800;
   color: #12775c;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
 
+/* Task List Header */
 .listh {
-  margin: 26px 44px 12px;
-  font-size: 15px;
-  font-weight: 800;
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 10px;
+  font-size: 14px;
+  font-weight: 800;
 }
 .listh::after {
   content: '';
   flex: 1;
   height: 1.5px;
-  background: linear-gradient(90deg, rgba(31, 42, 68, 0.22), transparent);
+  background: linear-gradient(90deg, rgba(31, 42, 68, 0.2), transparent);
 }
+.list-count {
+  order: 2;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Vertical Task Cards (Info Top, Full-width Gallery Bottom) */
 .jobs {
   list-style: none;
-  margin: 0 44px;
+  margin: 0;
   padding: 0;
   display: flex;
   flex-direction: column;
@@ -503,55 +564,58 @@ function getDisplayDescription(desc: string): string {
 .job {
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  padding: 14px 18px;
-  border-radius: 18px;
-}
-.job-top {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
   gap: 12px;
+  padding: 15px 18px;
 }
-.jno {
+.job.is-compact {
+  padding: 11px 18px;
+  gap: 6px;
+}
+.job-info {
   min-width: 0;
-  flex: 1;
-  font-size: 19px;
-  font-weight: 800;
-  font-variant-numeric: tabular-nums;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.job-head {
   display: flex;
   align-items: center;
-  gap: 8px 10px;
+  gap: 8px;
   flex-wrap: wrap;
 }
-.cust {
-  font-size: 12.5px;
-  font-weight: 700;
-  padding: 3px 10px;
+.jno {
+  font-size: 20px;
+  line-height: 1.15;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+}
+.cust-chip {
+  font-size: 15.5px;
+  font-weight: 800;
+  line-height: 1.2;
+  padding: 4px 12px;
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.8);
-  box-shadow: inset 0 0 0 1px rgba(31, 42, 68, 0.08);
-  color: #3c4766;
+  background: rgba(255, 255, 255, 0.92);
+  box-shadow: inset 0 0 0 1px rgba(31, 42, 68, 0.14);
+  color: var(--ink);
   max-width: 100%;
   overflow-wrap: anywhere;
 }
-.jdesc {
-  font-size: 14px;
-  line-height: 1.4;
-  color: #4a5472;
-  overflow-wrap: anywhere;
-}
 .pill {
-  flex-shrink: 0;
   display: inline-flex;
   align-items: center;
   gap: 7px;
-  font-size: 12.5px;
-  font-weight: 700;
-  padding: 6px 13px;
+  font-size: 13.5px;
+  font-weight: 800;
+  padding: 6px 14px;
   border-radius: 999px;
   background: var(--bg);
   color: var(--fg);
+  box-shadow: inset 0 0 0 1px rgba(31, 42, 68, 0.06);
+  margin-left: auto;
 }
 .pill::before {
   content: '';
@@ -560,13 +624,22 @@ function getDisplayDescription(desc: string): string {
   border-radius: 50%;
   background: var(--c);
 }
+.jdesc {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.45;
+  color: #424c68;
+  overflow-wrap: anywhere;
+}
+
+/* Full-width Thumbnails Below Info */
 .thumbs {
-  display: grid;
-  gap: 8px;
   width: 100%;
+  display: grid;
+  gap: 10px;
 }
 .thumbs[data-count='1'] {
-  grid-template-columns: minmax(0, 340px);
+  grid-template-columns: minmax(0, 1fr);
 }
 .thumbs[data-count='2'] {
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -577,79 +650,61 @@ function getDisplayDescription(desc: string): string {
 .th {
   position: relative;
   width: 100%;
+  aspect-ratio: 4 / 3;
   border-radius: 12px;
-  background-size: cover;
-  background-position: center;
+  overflow: hidden;
   box-shadow:
     0 0 0 2px rgba(255, 255, 255, 0.95),
-    0 4px 10px rgba(31, 42, 68, 0.12);
+    0 4px 12px rgba(31, 42, 68, 0.12);
 }
 .thumbs[data-count='1'] .th {
   aspect-ratio: 16 / 9;
+  max-height: 260px;
 }
-.thumbs[data-count='2'] .th,
-.thumbs[data-count='3'] .th {
-  aspect-ratio: 4 / 3;
+.th img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
 }
 .th.more::after {
   content: attr(data-more);
   position: absolute;
   inset: 0;
-  border-radius: 12px;
-  background: rgba(31, 42, 68, 0.55);
+  background: rgba(31, 42, 68, 0.58);
   color: #fff;
   font-weight: 800;
-  font-size: 18px;
+  font-size: 20px;
   display: grid;
   place-items: center;
 }
 
-.pearl-card.compact .jobs {
-  gap: 7px;
-}
-.pearl-card.compact .job {
-  padding: 10px 16px;
-  gap: 6px;
-}
-.pearl-card.compact .jno {
-  font-size: 16.5px;
-}
-.pearl-card.compact .jdesc {
-  font-size: 13px;
-}
-.pearl-card.compact .pill {
-  padding: 4px 11px;
-  font-size: 12px;
-}
-
+/* Empty state */
 .empty {
-  margin: 0 44px;
-  padding: 44px 20px;
+  padding: 32px 20px;
   text-align: center;
   border: 2px dashed rgba(31, 42, 68, 0.2);
-  border-radius: 20px;
   color: var(--muted);
   font-weight: 600;
-  font-size: 15px;
+  font-size: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
 }
 .empty b {
-  display: block;
   color: var(--ink);
-  font-size: 17px;
-  margin-bottom: 4px;
+  font-size: 16px;
 }
 
-.spacer {
-  flex: 1;
-  min-height: 34px;
-}
+/* Footer */
 .foot {
-  padding: 0 44px 40px;
+  padding-top: 6px;
+  border-top: 1px solid rgba(31, 42, 68, 0.08);
   display: flex;
   justify-content: space-between;
   align-items: center;
   font-size: 12.5px;
-  font-weight: 500;
+  font-weight: 600;
   color: var(--muted);
 }
 .foot b {

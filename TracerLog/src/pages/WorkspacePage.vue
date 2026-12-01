@@ -769,7 +769,7 @@ async function copyFromHistory(report: DailyReport) {
             </div>
 
             <div class="overflow-x-auto rounded-[10px] border border-line bg-[#F4F6FA] p-2">
-              <div class="origin-top-left" style="zoom: 0.56">
+              <div class="origin-top-left" style="zoom: 0.5">
                 <ReportImageTemplate
                   :report-date="activeReportDate"
                   :time-slot="timeSlot"
@@ -798,7 +798,11 @@ async function copyFromHistory(report: DailyReport) {
     </BaseModal>
 
     <!-- Modal Preview Thumbnail Gambar -->
-    <BaseModal v-model="previewImageModalOpen" :title="previewImageTitle" max-width="max-w-3xl">
+    <BaseModal
+      v-model="previewImageModalOpen"
+      :title="previewImageTitle"
+      max-width-class="max-w-3xl"
+    >
       <div v-if="previewImageUrl" class="flex items-center justify-center rounded-[8px] bg-panel-elevated p-2">
         <img
           :src="previewImageUrl"
@@ -817,16 +821,18 @@ async function copyFromHistory(report: DailyReport) {
     <BaseModal
       v-model="fullCardModalOpen"
       title="Kartu Rekap Laporan (Pearl Glass)"
-      max-width="max-w-4xl"
+      max-width-class="max-w-[880px]"
     >
-      <div class="overflow-x-auto flex justify-center py-2">
-        <ReportImageTemplate
-          :report-date="activeReportDate"
-          :time-slot="timeSlot"
-          :profile="profileStore.profile"
-          :works="dateWorks"
-          :attachments-by-work-id="attachmentsByWorkId"
-        />
+      <div class="overflow-x-auto py-2">
+        <div class="mx-auto w-fit">
+          <ReportImageTemplate
+            :report-date="activeReportDate"
+            :time-slot="timeSlot"
+            :profile="profileStore.profile"
+            :works="dateWorks"
+            :attachments-by-work-id="attachmentsByWorkId"
+          />
+        </div>
       </div>
       <template #footer>
         <BaseButton variant="secondary" size="sm" @click="fullCardModalOpen = false">
