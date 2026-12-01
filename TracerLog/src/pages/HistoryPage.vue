@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { ref, computed, onMounted } from 'vue'
+import { useRouter } from 'vue-router'
 import {
   Search,
   Calendar,
@@ -18,12 +19,13 @@ import { useWorkStore } from '@/stores/workStore'
 import type { Work } from '@/types'
 import { WORK_STATUSES } from '@/types'
 import type { CreateWorkDto } from '@/repositories/workRepository'
+import { attachmentRepository } from '@/repositories/attachmentRepository'
 import BaseButton from '@/components/ui/BaseButton.vue'
 import BaseModal from '@/components/ui/BaseModal.vue'
 import WorkForm from '@/components/work/WorkForm.vue'
-import WorkDetailModal from '@/components/work/WorkDetailModal.vue'
 import WorkStatusBadge from '@/components/work/WorkStatusBadge.vue'
 
+const router = useRouter()
 const workStore = useWorkStore()
 
 const searchQuery = ref('')
@@ -32,8 +34,6 @@ const selectedDateFilter = ref<string>('ALL_TIME') // 'ALL_TIME' | 'TODAY' | 'LA
 const customDate = ref<string>('')
 
 const isAddModalOpen = ref(false)
-const isDetailModalOpen = ref(false)
-const activeWork = ref<Work | null>(null)
 
 const toastMessage = ref<string | null>(null)
 let toastTimeout: ReturnType<typeof setTimeout> | null = null
@@ -119,24 +119,16 @@ function resetFilters() {
 }
 
 function openDetail(work: Work) {
-  activeWork.value = work
-  isDetailModalOpen.value = true
+  router.push(`/work/${work.id}`)
 }
 
-async function handleCreateWork(dto: CreateWorkDto) {
-  await workStore.addWork(dto)
+async function handleCreateWork(dto: CreateWorkDto, files: File[]) {
+  const created = await workStore.addWork(dto)
+  if (files.length > 0 && created) {
+    await attachmentRepository.addFiles(created.id, files)
+  }
   isAddModalOpen.value = false
   showToast(`Pekerjaan ${dto.designType || 'R'}-${dto.rNumber} berhasil ditambahkan.`)
-}
-
-async function handleUpdateWork(id: string, data: Parameters<typeof workStore.updateWork>[1]) {
-  await workStore.updateWork(id, data)
-  showToast('Pekerjaan berhasil diperbarui.')
-}
-
-async function handleDeleteWork(id: string) {
-  await workStore.deleteWork(id)
-  showToast('Pekerjaan berhasil dihapus dari riwayat.')
 }
 
 function formatDateDisplay(dateStr: string) {
@@ -173,7 +165,7 @@ function formatTimeDisplay(isoStr?: string) {
           v-if="toastMessage"
           class="fixed bottom-6 right-6 z-50 flex items-center gap-2.5 rounded-[8px] border border-primary/40 bg-panel px-4 py-3 text-xs font-medium text-ink shadow-lg dark:bg-panel-elevated"
         >
-          <div class="flex size-5 items-center justify-center rounded-full bg-primary text-white">
+          <div class="flex size-5 items-center justify-center rounded-full bg-primary text-[var(--on-primary)]">
             <Check class="size-3" />
           </div>
           <span>{{ toastMessage }}</span>
@@ -408,13 +400,5 @@ function formatTimeDisplay(isoStr?: string) {
         @cancel="isAddModalOpen = false"
       />
     </BaseModal>
-
-    <!-- Modal Detail Work -->
-    <WorkDetailModal
-      v-model="isDetailModalOpen"
-      :work="activeWork"
-      @update="handleUpdateWork"
-      @delete="handleDeleteWork"
-    />
   </div>
 </template>

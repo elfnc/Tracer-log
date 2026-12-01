@@ -24,6 +24,11 @@ const router = createRouter({
             component: () => import('@/pages/HistoryPage.vue'),
         },
         {
+            path: '/work/:id',
+            name: 'work-detail',
+            component: () => import('@/pages/WorkDetailPage.vue'),
+        },
+        {
             path: '/admin-report',
             name: 'admin-report',
             component: () => import('@/modules/admin-report/pages/AdminReportPage.vue'),

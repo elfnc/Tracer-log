@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { ref, onMounted, computed } from 'vue'
+import { useRouter } from 'vue-router'
 import { Plus, Search, Calendar, X, RotateCcw } from '@lucide/vue'
 import { format, parseISO } from 'date-fns'
 import { id } from 'date-fns/locale'
@@ -7,17 +8,16 @@ import { useWorkStore } from '@/stores/workStore'
 import type { Work, WorkStatus } from '@/types'
 import { WORK_STATUSES } from '@/types'
 import type { CreateWorkDto } from '@/repositories/workRepository'
+import { attachmentRepository } from '@/repositories/attachmentRepository'
 import BaseButton from '@/components/ui/BaseButton.vue'
 import BaseModal from '@/components/ui/BaseModal.vue'
 import WorkForm from '@/components/work/WorkForm.vue'
-import WorkDetailModal from '@/components/work/WorkDetailModal.vue'
 import KanbanColumn from '@/components/kanban/KanbanColumn.vue'
 
+const router = useRouter()
 const workStore = useWorkStore()
 
 const isAddModalOpen = ref(false)
-const isDetailModalOpen = ref(false)
-const activeWork = ref<Work | null>(null)
 const defaultStatusForAdd = ref<WorkStatus>('PROGRESS')
 
 onMounted(async () => {
@@ -46,22 +46,16 @@ function openAddModal(status: WorkStatus = 'PROGRESS') {
   isAddModalOpen.value = true
 }
 
-async function handleCreateWork(data: CreateWorkDto) {
-  await workStore.addWork(data)
+async function handleCreateWork(data: CreateWorkDto, files: File[]) {
+  const created = await workStore.addWork(data)
+  if (files.length > 0 && created) {
+    await attachmentRepository.addFiles(created.id, files)
+  }
   isAddModalOpen.value = false
 }
 
 function openDetail(work: Work) {
-  activeWork.value = work
-  isDetailModalOpen.value = true
-}
-
-async function handleUpdateWork(workId: string, data: Parameters<typeof workStore.updateWork>[1]) {
-  await workStore.updateWork(workId, data)
-}
-
-async function handleDeleteWork(workId: string) {
-  await workStore.deleteWork(workId)
+  router.push(`/work/${work.id}`)
 }
 
 async function handleCardDrop(workId: string, targetStatus: WorkStatus) {
@@ -84,25 +78,25 @@ function formatDateLabel(dateStr: string) {
 
 <template>
   <div class="space-y-5">
-    <!-- Page Header (Title: Kanban Board in English, Subtitle in Indonesian) -->
+    <!-- Page Header (Title: Task Management in English, Subtitle in Indonesian) -->
     <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
       <div>
-        <h1 class="text-xl font-semibold tracking-tight text-ink md:text-2xl">Kanban Board</h1>
-        <p class="text-xs text-ink-secondary md:text-sm">
+        <h1 class="text-xl font-bold tracking-tight text-ink md:text-2xl">Task Management</h1>
+        <p class="mt-0.5 text-xs text-ink-secondary md:text-sm">
           Kelola alur pekerjaan dan geser kartu antar status secara langsung
         </p>
       </div>
 
       <div class="flex items-center gap-2">
         <BaseButton variant="primary" @click="openAddModal('PROGRESS')">
-          <Plus class="size-4 mr-1.5" />
-          Tambah Pekerjaan
+          <Plus class="size-4" />
+          <span>Tambah Pekerjaan</span>
         </BaseButton>
       </div>
     </div>
 
     <!-- Filter & Search Toolbar -->
-    <div class="glass-card flex flex-col gap-3 rounded-[10px] p-3.5 sm:flex-row sm:items-center sm:justify-between">
+    <div class="glass-card flex flex-col gap-3 rounded-[12px] p-3.5 sm:flex-row sm:items-center sm:justify-between">
       <!-- Search Input -->
       <div class="relative flex-1 max-w-md">
         <Search class="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted" />
@@ -110,7 +104,7 @@ function formatDateLabel(dateStr: string) {
           :value="workStore.searchQuery"
           type="text"
           placeholder="Cari no. design atau nama customer..."
-          class="w-full rounded-[6px] border border-line bg-app pl-9 pr-8 py-1.5 text-xs text-ink placeholder:text-muted focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20 transition-colors"
+          class="w-full rounded-[8px] border border-line bg-panel/80 pl-9 pr-8 py-1.5 text-xs text-ink placeholder:text-muted hover:border-line-strong focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20 transition-colors"
           @input="workStore.setSearchQuery(($event.target as HTMLInputElement).value)"
         />
         <button
@@ -128,11 +122,11 @@ function formatDateLabel(dateStr: string) {
         <!-- Preset: Hari Ini -->
         <button
           type="button"
-          class="rounded-[6px] px-3 py-1.5 text-xs font-medium transition-colors cursor-pointer"
+          class="rounded-[8px] px-3 py-1.5 text-xs font-semibold transition-colors cursor-pointer"
           :class="
             workStore.selectedDate === workStore.todayStr
-              ? 'bg-primary text-white shadow-2xs'
-              : 'border border-line bg-app text-ink-secondary hover:bg-primary-light hover:text-ink'
+              ? 'bg-primary text-[var(--on-primary)] shadow-2xs'
+              : 'border border-line bg-panel/80 text-ink-secondary hover:bg-panel-elevated hover:border-line-strong hover:text-ink'
           "
           @click="setTodayFilter"
         >
@@ -142,11 +136,11 @@ function formatDateLabel(dateStr: string) {
         <!-- Preset: Semua Tanggal -->
         <button
           type="button"
-          class="rounded-[6px] px-3 py-1.5 text-xs font-medium transition-colors cursor-pointer"
+          class="rounded-[8px] px-3 py-1.5 text-xs font-semibold transition-colors cursor-pointer"
           :class="
             workStore.selectedDate === ''
-              ? 'bg-primary text-white shadow-2xs'
-              : 'border border-line bg-app text-ink-secondary hover:bg-primary-light hover:text-ink'
+              ? 'bg-primary text-[var(--on-primary)] shadow-2xs'
+              : 'border border-line bg-panel/80 text-ink-secondary hover:bg-panel-elevated hover:border-line-strong hover:text-ink'
           "
           @click="setAllDatesFilter"
         >
@@ -159,7 +153,7 @@ function formatDateLabel(dateStr: string) {
           <input
             :value="workStore.selectedDate"
             type="date"
-            class="rounded-[6px] border border-line bg-app pl-8 pr-2.5 py-1.5 text-xs text-ink focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20 dark:[color-scheme:dark]"
+            class="rounded-[8px] border border-line bg-panel/80 pl-8 pr-2.5 py-1.5 text-xs text-ink hover:border-line-strong focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20 dark:[color-scheme:dark]"
             @input="workStore.setSelectedDate(($event.target as HTMLInputElement).value)"
           />
         </div>
@@ -169,7 +163,7 @@ function formatDateLabel(dateStr: string) {
           v-if="isFilterActive"
           type="button"
           title="Kembalikan ke filter hari ini"
-          class="flex items-center gap-1 rounded-[6px] border border-line bg-app px-2.5 py-1.5 text-xs font-medium text-muted hover:bg-primary-light hover:text-ink transition-colors cursor-pointer"
+          class="flex items-center gap-1 rounded-[8px] border border-line bg-panel/80 px-2.5 py-1.5 text-xs font-medium text-muted hover:bg-panel-elevated hover:border-line-strong hover:text-ink transition-colors cursor-pointer"
           @click="resetFilters"
         >
           <RotateCcw class="size-3" />
@@ -179,15 +173,17 @@ function formatDateLabel(dateStr: string) {
     </div>
 
     <!-- Filter Summary -->
-    <div class="flex items-center justify-between text-xs text-muted px-1">
-      <div class="flex items-center gap-2">
+    <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-muted px-1">
+      <div class="flex flex-wrap items-center gap-2">
         <span>Menampilkan pekerjaan:</span>
-        <span class="font-semibold text-ink">{{ formatDateLabel(workStore.selectedDate) }}</span>
+        <span class="inline-flex items-center rounded-full border border-line bg-panel-elevated px-2.5 py-0.5 font-semibold text-ink">
+          {{ formatDateLabel(workStore.selectedDate) }}
+        </span>
         <span v-if="workStore.searchQuery" class="text-ink-secondary">
           • Hasil pencarian "{{ workStore.searchQuery }}"
         </span>
       </div>
-      <span>Total: <strong class="text-ink">{{ workStore.filteredWorks.length }}</strong> pekerjaan</span>
+      <span class="tabular-nums">Total: <strong class="text-ink">{{ workStore.filteredWorks.length }}</strong> pekerjaan</span>
     </div>
 
     <!-- Kanban Columns Grid -->
@@ -212,13 +208,5 @@ function formatDateLabel(dateStr: string) {
         @cancel="isAddModalOpen = false"
       />
     </BaseModal>
-
-    <!-- Modal Detail Work -->
-    <WorkDetailModal
-      v-model="isDetailModalOpen"
-      :work="activeWork"
-      @update="handleUpdateWork"
-      @delete="handleDeleteWork"
-    />
   </div>
 </template>

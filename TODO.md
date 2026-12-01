@@ -302,35 +302,35 @@
 ### Report Image Generator
 
 #### Report Template
-- [ ] Create dedicated image report template
-- [ ] Design report card layout based on DailyLog color palette
-- [ ] Use Plus Jakarta Sans typography
-- [ ] Display report title
-- [ ] Display report date in Indonesian
-- [ ] Display employee profile
-- [ ] Display total work count
-- [ ] Display work status summary
-- [ ] Display work detail list (R- OR R# OR S- OR S# OR D- OR D# / customer / deskripsi pekerjaan (jika diisi user) / status)
-- [ ] Add DailyLog branding / footer
-- [ ] Support dynamic report content
-- [ ] Handle long work lists
-- [ ] Handle empty report
-- [ ] Ensure layout consistency across different report sizes
+- [x] Create dedicated image report template
+- [x] Design report card layout based on DailyLog color palette
+- [x] Use Plus Jakarta Sans typography
+- [x] Display report title
+- [x] Display report date in Indonesian
+- [x] Display employee profile
+- [x] Display total work count
+- [x] Display work status summary
+- [x] Display work detail list (R- OR R# OR S- OR S# OR D- OR D# / customer / deskripsi pekerjaan (jika diisi user) / status)
+- [x] Add DailyLog branding / footer
+- [x] Support dynamic report content
+- [x] Handle long work lists
+- [x] Handle empty report
+- [x] Ensure layout consistency across different report sizes
 
 ### Task Image Attachments
 
-- [ ] Add image upload to Work Detail
-- [ ] Support multiple images per task
-- [ ] Generate image previews
-- [ ] Display thumbnails beside task details
-- [ ] Implement image preview modal
-- [ ] Implement image deletion
-- [ ] Store image files locally using IndexedDB (Dexie)
-- [ ] Associate images with their respective work ID
-- [ ] Persist attachments after browser refresh
-- [ ] Validate file type and file size
-- [ ] Ensure attachments are not uploaded to external servers
-- [ ] Handle attachment cleanup when a work is deleted
+- [x] Add image upload to Work Detail
+- [x] Support multiple images per task
+- [x] Generate image previews
+- [x] Display thumbnails beside task details
+- [x] Implement image preview modal
+- [x] Implement image deletion
+- [x] Store image files locally using IndexedDB (Dexie)
+- [x] Associate images with their respective work ID
+- [x] Persist attachments after browser refresh
+- [x] Validate file type and file size
+- [x] Ensure attachments are not uploaded to external servers
+- [x] Handle attachment cleanup when a work is deleted
 
 ### Image Generation
 

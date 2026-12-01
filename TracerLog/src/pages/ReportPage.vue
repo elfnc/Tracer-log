@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { ref, computed, onMounted, watch } from 'vue'
+import { useRouter } from 'vue-router'
 import {
   Calendar,
   Clock,
@@ -20,13 +21,14 @@ import { useReportStore } from '@/stores/reportStore'
 import { generateDailyReportContent, type ReportTimeSlot } from '@/utils/reportGenerator'
 import type { Work, DailyReport } from '@/types'
 import type { CreateWorkDto } from '@/repositories/workRepository'
+import { attachmentRepository } from '@/repositories/attachmentRepository'
 import BaseButton from '@/components/ui/BaseButton.vue'
 import BaseModal from '@/components/ui/BaseModal.vue'
 import WorkForm from '@/components/work/WorkForm.vue'
-import WorkDetailModal from '@/components/work/WorkDetailModal.vue'
 import WorkStatusBadge from '@/components/work/WorkStatusBadge.vue'
 import ReportPreview from '@/components/report/ReportPreview.vue'
 
+const router = useRouter()
 const workStore = useWorkStore()
 const profileStore = useProfileStore()
 const reportStore = useReportStore()
@@ -35,8 +37,6 @@ const todayStr = format(new Date(), 'yyyy-MM-dd')
 const selectedDate = ref<string>(todayStr)
 
 const isAddModalOpen = ref(false)
-const isDetailModalOpen = ref(false)
-const activeWork = ref<Work | null>(null)
 const saveSuccess = ref(false)
 const toastMessage = ref<string | null>(null)
 let toastTimeout: ReturnType<typeof setTimeout> | null = null
@@ -169,25 +169,17 @@ async function handleSave() {
   showToast('Laporan harian berhasil disimpan ke riwayat.')
 }
 
-async function handleCreateWork(dto: CreateWorkDto) {
-  await workStore.addWork(dto)
+async function handleCreateWork(dto: CreateWorkDto, files: File[]) {
+  const created = await workStore.addWork(dto)
+  if (files.length > 0 && created) {
+    await attachmentRepository.addFiles(created.id, files)
+  }
   isAddModalOpen.value = false
   showToast(`Pekerjaan ${dto.designType || 'R'}-${dto.rNumber} berhasil ditambahkan.`)
 }
 
 function openDetail(work: Work) {
-  activeWork.value = work
-  isDetailModalOpen.value = true
-}
-
-async function handleUpdateWork(id: string, data: Parameters<typeof workStore.updateWork>[1]) {
-  await workStore.updateWork(id, data)
-  showToast('Pekerjaan berhasil diperbarui.')
-}
-
-async function handleDeleteWork(id: string) {
-  await workStore.deleteWork(id)
-  showToast('Pekerjaan berhasil dihapus.')
+  router.push(`/work/${work.id}`)
 }
 
 async function handleDeleteHistoryReport(id: string) {
@@ -219,7 +211,7 @@ async function copyFromHistory(report: DailyReport) {
           v-if="toastMessage"
           class="fixed bottom-6 right-6 z-50 flex items-center gap-2.5 rounded-[8px] border border-primary/40 bg-panel px-4 py-3 text-xs font-medium text-ink shadow-lg dark:bg-panel-elevated"
         >
-          <div class="flex size-5 items-center justify-center rounded-full bg-primary text-white">
+          <div class="flex size-5 items-center justify-center rounded-full bg-primary text-[var(--on-primary)]">
             <Check class="size-3" />
           </div>
           <span>{{ toastMessage }}</span>
@@ -264,7 +256,7 @@ async function copyFromHistory(report: DailyReport) {
               class="rounded-[6px] px-3 py-1.5 text-xs font-medium transition-colors cursor-pointer"
               :class="
                 selectedDate === todayStr
-                  ? 'bg-primary text-white shadow-2xs'
+                  ? 'bg-primary text-[var(--on-primary)] shadow-2xs'
                   : 'border border-line bg-app text-ink-secondary hover:bg-primary-light hover:text-ink'
               "
               @click="setToday"
@@ -500,13 +492,5 @@ async function copyFromHistory(report: DailyReport) {
         @cancel="isAddModalOpen = false"
       />
     </BaseModal>
-
-    <!-- Modal Detail Work -->
-    <WorkDetailModal
-      v-model="isDetailModalOpen"
-      :work="activeWork"
-      @update="handleUpdateWork"
-      @delete="handleDeleteWork"
-    />
   </div>
 </template>
