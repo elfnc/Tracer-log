@@ -33,7 +33,7 @@ console.log('🧪 Starting Critical Validation & Unit Tests for Day 6...\n')
       id: '1',
       rNumber: '2610240',
       customer: 'GIS',
-      status: 'REVISI SELESAI',
+      status: 'SELESAI',
       description: '',
       notes: 'SECRET_SO_AREA_14_DO_NOT_LEAK',
       workDate: '2026-11-13',
@@ -66,7 +66,7 @@ console.log('🧪 Starting Critical Validation & Unit Tests for Day 6...\n')
     'Divisi : digital printing',
     'Bagian : designer junior',
     '',
-    'R-2610240 / GIS / Revisi Selesai',
+    'R-2610240 / GIS / Selesai',
     'R-2611138 / GIS / Progress',
   ].join('\n')
 
@@ -129,7 +129,7 @@ console.log('🧪 Starting Critical Validation & Unit Tests for Day 6...\n')
     id: '1',
     rNumber: '123',
     customer: 'ABC',
-    status: 'REVISI PROGRESS' as unknown as WorkStatus,
+    status: 'PROGRESS',
     description: '',
     notes: '',
     workDate: '2026-11-13',
@@ -137,7 +137,7 @@ console.log('🧪 Starting Critical Validation & Unit Tests for Day 6...\n')
     updatedAt: '2026-11-13T08:00:00.000Z',
   }
   const report = generateDailyReportContent('2026-11-13', [work], mockProfile)
-  assert.strictEqual(report.includes('Revisi Progress'), true)
+  assert.strictEqual(report.includes('Progress'), true)
   console.log('  ✅ Passed: Status formatted in title case.')
 }
 
@@ -196,7 +196,7 @@ console.log('🧪 Starting Critical Validation & Unit Tests for Day 6...\n')
       designType: 'D',
       rNumber: '2611229',
       customer: 'GIS',
-      status: 'REVISI SELESAI',
+      status: 'SELESAI',
       description: '',
       notes: '',
       workDate: '2026-11-25',
@@ -219,7 +219,7 @@ console.log('🧪 Starting Critical Validation & Unit Tests for Day 6...\n')
     '',
     'R-2611219 / KHARISMA / Mengerjakan Produksi Rotary / Selesai',
     'S-2611220 / ANEKA / Selesai',
-    'D-2611229 / GIS / Revisi Selesai',
+    'D-2611229 / GIS / Selesai',
   ].join('\n')
 
   assert.strictEqual(report, expected)
@@ -229,7 +229,7 @@ console.log('🧪 Starting Critical Validation & Unit Tests for Day 6...\n')
 
 // 7. Test Kanban Unfinished Carry-over Logic
 {
-  console.log('\nTest 7: Unfinished works (PROGRESS / REVISI PROGRESS) remain visible on Kanban...')
+  console.log('\nTest 7: Unfinished works (PROGRESS) remain visible on Kanban...')
   const targetDate = '2026-11-27'
   const works: Work[] = [
     {
@@ -245,11 +245,11 @@ console.log('🧪 Starting Critical Validation & Unit Tests for Day 6...\n')
       updatedAt: '2026-11-26T08:00:00.000Z',
     },
     {
-      id: 'old-revisi',
+      id: 'old-progress-2',
       designType: 'S',
       rNumber: '1002',
       customer: 'B',
-      status: 'REVISI PROGRESS',
+      status: 'PROGRESS',
       description: '',
       notes: '',
       workDate: '2026-11-25',
@@ -271,13 +271,13 @@ console.log('🧪 Starting Critical Validation & Unit Tests for Day 6...\n')
   ]
 
   const visibleOnKanban = works.filter((w) => {
-    const isCompleted = w.status === 'SELESAI' || w.status === 'REVISI SELESAI'
+    const isCompleted = w.status === 'SELESAI'
     return isCompleted ? w.workDate === targetDate : w.workDate <= targetDate
   })
 
   assert.deepStrictEqual(
     visibleOnKanban.map((w) => w.id),
-    ['old-progress', 'old-revisi'],
+    ['old-progress', 'old-progress-2'],
   )
   console.log('  ✅ Passed: Old unfinished works carried over, old completed works excluded.')
 }

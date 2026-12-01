@@ -105,14 +105,21 @@ export function parseAndValidateBackup(rawText: string): BackupValidationResult 
     }
   }
 
-  // Normalisasi field opsional agar backward-compatible dengan data lama
-  const normalizedWorks: Work[] = works.map((w) => ({
-    ...w,
-    description: typeof w.description === 'string' ? w.description : '',
-    notes: typeof w.notes === 'string' ? w.notes : '',
-    createdAt: typeof w.createdAt === 'string' ? w.createdAt : new Date().toISOString(),
-    updatedAt: typeof w.updatedAt === 'string' ? w.updatedAt : new Date().toISOString(),
-  }))
+  // Normalisasi field opsional & legacy status agar backward-compatible dengan data lama
+  const normalizedWorks: Work[] = works.map((w) => {
+    const rawStatus = String(w.status)
+    const status =
+      rawStatus === 'REVISI SELESAI' || rawStatus === 'SELESAI' ? 'SELESAI' : 'PROGRESS'
+
+    return {
+      ...w,
+      status,
+      description: typeof w.description === 'string' ? w.description : '',
+      notes: typeof w.notes === 'string' ? w.notes : '',
+      createdAt: typeof w.createdAt === 'string' ? w.createdAt : new Date().toISOString(),
+      updatedAt: typeof w.updatedAt === 'string' ? w.updatedAt : new Date().toISOString(),
+    }
+  })
 
   return {
     valid: true,

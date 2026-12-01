@@ -40,10 +40,10 @@ export const useWorkStore = defineStore('work', () => {
       }
 
       // 2. Filter Tanggal & Status untuk Kanban:
-      //    - SELESAI / REVISI SELESAI hanya tampil pada tanggal terpilih
-      //    - PROGRESS / REVISI PROGRESS tetap tampil jika workDate <= tanggal terpilih
+      //    - SELESAI hanya tampil pada tanggal terpilih
+      //    - PROGRESS tetap tampil jika workDate <= tanggal terpilih
       if (targetDate) {
-        const isCompleted = w.status === 'SELESAI' || w.status === 'REVISI SELESAI'
+        const isCompleted = w.status === 'SELESAI'
         if (isCompleted) {
           return w.workDate === targetDate
         }
@@ -58,8 +58,6 @@ export const useWorkStore = defineStore('work', () => {
     const groups: Record<WorkStatus, Work[]> = {
       PROGRESS: [],
       SELESAI: [],
-      'REVISI PROGRESS': [],
-      'REVISI SELESAI': [],
     }
 
     filteredWorks.value.forEach((w) => {
@@ -76,15 +74,11 @@ export const useWorkStore = defineStore('work', () => {
     const total = list.length
     const selesai = list.filter((w) => w.status === 'SELESAI').length
     const progress = list.filter((w) => w.status === 'PROGRESS').length
-    const revisi = list.filter(
-      (w) => w.status === 'REVISI PROGRESS' || w.status === 'REVISI SELESAI',
-    ).length
 
     return {
       total,
       selesai,
       progress,
-      revisi,
     }
   })
 

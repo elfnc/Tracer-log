@@ -6,14 +6,9 @@ export const DESIGN_TYPES: { label: string; value: DesignType; desc: string }[] 
   { label: 'Digital', value: 'D', desc: 'Digital Printing' },
 ]
 
-export type WorkStatus = 'PROGRESS' | 'SELESAI' | 'REVISI PROGRESS' | 'REVISI SELESAI'
+export type WorkStatus = 'PROGRESS' | 'SELESAI'
 
-export const WORK_STATUSES: WorkStatus[] = [
-  'PROGRESS',
-  'SELESAI',
-  'REVISI PROGRESS',
-  'REVISI SELESAI',
-]
+export const WORK_STATUSES: WorkStatus[] = ['PROGRESS', 'SELESAI']
 
 export interface Work {
   id: string

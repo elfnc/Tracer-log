@@ -4,15 +4,24 @@ import { Plus } from '@lucide/vue'
 import type { Work, WorkStatus } from '@/types'
 import WorkCard from '@/components/work/WorkCard.vue'
 
-const props = defineProps<{
-  status: WorkStatus
-  works: Work[]
-}>()
+const props = withDefaults(
+  defineProps<{
+    status: WorkStatus
+    works: Work[]
+    attachmentCounts?: Record<string, number>
+    showQuickToggle?: boolean
+  }>(),
+  {
+    attachmentCounts: () => ({}),
+    showQuickToggle: false,
+  },
+)
 
 const emit = defineEmits<{
   (e: 'cardClick', work: Work): void
   (e: 'cardDrop', workId: string, targetStatus: WorkStatus): void
   (e: 'quickAdd', status: WorkStatus): void
+  (e: 'toggleStatus', work: Work): void
 }>()
 
 const isDragOver = ref(false)
@@ -27,16 +36,6 @@ const columnTheme: Record<WorkStatus, { dot: string; border: string; count: stri
     dot: 'bg-emerald-500',
     border: 'border-t-emerald-500',
     count: 'bg-emerald-100/80 text-emerald-800 border-emerald-200/80 dark:bg-emerald-400/15 dark:text-emerald-300 dark:border-emerald-400/20',
-  },
-  'REVISI PROGRESS': {
-    dot: 'bg-rose-500',
-    border: 'border-t-rose-500',
-    count: 'bg-rose-100/80 text-rose-800 border-rose-200/80 dark:bg-rose-400/15 dark:text-rose-300 dark:border-rose-400/20',
-  },
-  'REVISI SELESAI': {
-    dot: 'bg-sky-500',
-    border: 'border-t-sky-500',
-    count: 'bg-sky-100/80 text-sky-800 border-sky-200/80 dark:bg-sky-400/15 dark:text-sky-200 dark:border-sky-400/20',
   },
 }
 
@@ -75,7 +74,7 @@ function onDrop(e: DragEvent) {
 
 <template>
   <div
-    class="glass-card flex flex-col min-w-[280px] max-w-[340px] flex-1 rounded-[12px] transition-all duration-150 border-t-4"
+    class="glass-card flex flex-col w-full min-w-0 rounded-[12px] transition-all duration-150 border-t-4"
     :class="[
       columnTheme[status].border,
       isDragOver ? 'ring-2 ring-primary bg-primary-light/20 border-primary' : '',
@@ -130,9 +129,12 @@ function onDrop(e: DragEvent) {
         v-for="work in works"
         :key="work.id"
         :work="work"
+        :attachment-count="attachmentCounts[work.id] || 0"
+        :show-quick-toggle="showQuickToggle"
         draggable
         @click="emit('cardClick', work)"
         @dragstart="onDragStart"
+        @toggle-status="emit('toggleStatus', work)"
       />
     </div>
 

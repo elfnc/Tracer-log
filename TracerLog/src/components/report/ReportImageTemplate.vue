@@ -27,11 +27,7 @@ interface StatusToken {
 const STATUS_TOKENS: Record<WorkStatus, StatusToken> = {
   SELESAI: { c: '#3CC9A0', bg: '#DDF6EE', fg: '#12775C', label: 'Selesai' },
   PROGRESS: { c: '#F2B94B', bg: '#FDF1D6', fg: '#85600F', label: 'Progress' },
-  'REVISI PROGRESS': { c: '#EE7B9B', bg: '#FCE3EA', fg: '#A23659', label: 'Revisi Progress' },
-  'REVISI SELESAI': { c: '#5B5BD6', bg: '#E4E4FA', fg: '#3A3AA8', label: 'Revisi Selesai' },
 }
-
-const STATUS_ORDER: WorkStatus[] = ['SELESAI', 'PROGRESS', 'REVISI PROGRESS', 'REVISI SELESAI']
 
 const sortedWorks = computed(() => {
   return [...props.works].sort((a, b) => a.createdAt.localeCompare(b.createdAt))
@@ -42,14 +38,17 @@ const isCompact = computed(() => sortedWorks.value.length > 6)
 const formattedDate = computed(() => {
   try {
     const parsed = parseISO(props.reportDate)
-    const base = format(parsed, 'EEEE, dd - MM - yyyy', { locale: idLocale })
-    if (props.timeSlot?.start && props.timeSlot?.end) {
-      return `${base} • ${props.timeSlot.start} - ${props.timeSlot.end}`
-    }
-    return base
+    return format(parsed, 'EEEE, dd - MM - yyyy', { locale: idLocale })
   } catch {
     return props.reportDate
   }
+})
+
+const formattedTimeSlot = computed(() => {
+  if (props.timeSlot?.start && props.timeSlot?.end) {
+    return `${props.timeSlot.start} – ${props.timeSlot.end}`
+  }
+  return ''
 })
 
 const profileInitials = computed(() => {
@@ -71,30 +70,12 @@ const statusTally = computed(() => {
   return counts
 })
 
-const activeStatusKeys = computed(() => {
-  return STATUS_ORDER.filter((k) => (statusTally.value[k] || 0) > 0)
-})
-
-const DONUT_RADIUS = 42
-const DONUT_CIRCUMFERENCE = 2 * Math.PI * DONUT_RADIUS
-
-const donutSegments = computed(() => {
+const selesaiCount = computed(() => statusTally.value.SELESAI || 0)
+const progressCount = computed(() => statusTally.value.PROGRESS || 0)
+const completionRate = computed(() => {
   const total = sortedWorks.value.length
-  if (total === 0) return []
-  let offset = 0
-  return activeStatusKeys.value.map((key) => {
-    const count = statusTally.value[key] || 0
-    const len = (count / total) * DONUT_CIRCUMFERENCE
-    const dash = Math.max(len - 2, 0)
-    const seg = {
-      key,
-      color: STATUS_TOKENS[key].c,
-      dasharray: `${dash} ${DONUT_CIRCUMFERENCE - dash}`,
-      dashoffset: -offset,
-    }
-    offset += len
-    return seg
-  })
+  if (total === 0) return 0
+  return Math.round((selesaiCount.value / total) * 100)
 })
 
 function getWorkImages(workId: string): string[] {
@@ -120,7 +101,16 @@ function getDisplayDescription(desc: string): string {
 
     <div class="head">
       <h1>Rekap Laporan<br />Harian</h1>
-      <span class="datepill glass">{{ formattedDate }}</span>
+      <div class="meta-pills">
+        <span class="datepill glass">{{ formattedDate }}</span>
+        <span v-if="formattedTimeSlot" class="timepill">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+            <circle cx="12" cy="12" r="9" />
+            <path d="M12 7v5l3 2" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+          <span>{{ formattedTimeSlot }}</span>
+        </span>
+      </div>
     </div>
 
     <div class="profile glass">
@@ -135,49 +125,31 @@ function getDisplayDescription(desc: string): string {
     </div>
 
     <div class="summary glass">
-      <div>
-        <div class="total">{{ sortedWorks.length }}</div>
-        <div class="tlabel">pekerjaan hari ini</div>
-        <div v-if="activeStatusKeys.length > 0" class="legend">
-          <span v-for="k in activeStatusKeys" :key="k">
-            <em :style="{ background: STATUS_TOKENS[k].c }"></em>
-            <b>{{ statusTally[k] }}</b>
-            {{ STATUS_TOKENS[k].label }}
+      <div class="sum-top">
+        <div class="sum-count">
+          <span class="total">{{ sortedWorks.length }}</span>
+          <span class="tlabel">pekerjaan hari ini</span>
+        </div>
+
+        <div class="sum-pills">
+          <span class="sum-pill is-done">
+            <em :style="{ background: STATUS_TOKENS.SELESAI.c }"></em>
+            <b>{{ selesaiCount }}</b>
+            <span>Selesai</span>
+          </span>
+          <span class="sum-pill is-prog">
+            <em :style="{ background: STATUS_TOKENS.PROGRESS.c }"></em>
+            <b>{{ progressCount }}</b>
+            <span>Progress</span>
           </span>
         </div>
       </div>
 
-      <!-- Adaptive visual: Donut for >= 5 works, Pantone Swatches for 1-4 works -->
-      <div v-if="sortedWorks.length >= 5" class="donut">
-        <svg viewBox="0 0 112 112">
-          <circle
-            cx="56"
-            cy="56"
-            :r="DONUT_RADIUS"
-            fill="none"
-            stroke="rgba(31,42,68,.08)"
-            stroke-width="15"
-          />
-          <circle
-            v-for="seg in donutSegments"
-            :key="seg.key"
-            cx="56"
-            cy="56"
-            :r="DONUT_RADIUS"
-            fill="none"
-            :stroke="seg.color"
-            stroke-width="15"
-            :stroke-dasharray="seg.dasharray"
-            :stroke-dashoffset="seg.dashoffset"
-          />
-        </svg>
-        <div>{{ sortedWorks.length }}</div>
-      </div>
-      <div v-else-if="sortedWorks.length > 0" class="swatches">
-        <div v-for="w in sortedWorks" :key="w.id" class="sw">
-          <i :style="{ background: STATUS_TOKENS[w.status].c }"></i>
-          <b></b>
+      <div class="pbar-wrap">
+        <div class="pbar">
+          <div class="pbar-fill" :style="{ width: `${completionRate}%` }"></div>
         </div>
+        <span class="pbar-pct">{{ completionRate }}% Selesai</span>
       </div>
     </div>
 
@@ -247,7 +219,7 @@ function getDisplayDescription(desc: string): string {
   --muted: #66708a;
   position: relative;
   width: 720px;
-  min-height: 1000px;
+  min-height: 0;
   border-radius: 26px;
   overflow: hidden;
   display: flex;
@@ -326,7 +298,7 @@ function getDisplayDescription(desc: string): string {
 }
 
 .head {
-  padding: 52px 44px 0;
+  padding: 46px 44px 0;
 }
 .head h1 {
   margin: 0;
@@ -335,13 +307,37 @@ function getDisplayDescription(desc: string): string {
   font-weight: 800;
   letter-spacing: -0.02em;
 }
-.datepill {
-  display: inline-block;
+.meta-pills {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
   margin-top: 14px;
-  font-size: 14px;
+}
+.datepill {
+  display: inline-flex;
+  align-items: center;
+  font-size: 13.5px;
   font-weight: 700;
-  padding: 8px 16px;
+  padding: 7px 15px;
   border-radius: 999px;
+}
+.timepill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13.5px;
+  font-weight: 700;
+  padding: 7px 14px;
+  border-radius: 999px;
+  background: rgba(91, 91, 214, 0.13);
+  border: 1px solid rgba(91, 91, 214, 0.25);
+  color: #3a3aa8;
+}
+.timepill svg {
+  width: 14px;
+  height: 14px;
+  flex: none;
 }
 
 .glass {
@@ -398,85 +394,83 @@ function getDisplayDescription(desc: string): string {
 
 .summary {
   margin: 14px 44px 0;
-  padding: 20px 24px;
+  padding: 18px 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.sum-top {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 20px;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+.sum-count {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
 }
 .total {
-  font-size: 48px;
+  font-size: 36px;
   line-height: 1;
   font-weight: 800;
   letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
 }
 .tlabel {
   font-size: 14px;
   font-weight: 600;
   color: var(--muted);
-  margin-top: 4px;
 }
-.legend {
+.sum-pills {
   display: flex;
+  align-items: center;
+  gap: 8px;
   flex-wrap: wrap;
-  gap: 8px 18px;
-  margin-top: 12px;
-  font-size: 13px;
-  font-weight: 600;
-  color: #3c4766;
 }
-.legend span {
+.sum-pill {
   display: inline-flex;
   align-items: center;
-  gap: 7px;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  font-size: 12.5px;
+  font-weight: 700;
+  background: rgba(255, 255, 255, 0.78);
+  box-shadow: inset 0 0 0 1px rgba(31, 42, 68, 0.08);
+  color: #2f3a56;
 }
-.legend em {
-  width: 10px;
-  height: 10px;
+.sum-pill em {
+  width: 9px;
+  height: 9px;
   border-radius: 50%;
   display: inline-block;
 }
-.swatches {
+.pbar-wrap {
   display: flex;
-  gap: 8px;
+  align-items: center;
+  gap: 12px;
 }
-.sw {
-  width: 38px;
-  height: 48px;
-  border-radius: 7px;
-  background: #fff;
-  box-shadow: 0 3px 10px rgba(31, 42, 68, 0.12);
-  overflow: hidden;
-  display: flex;
-  flex-direction: column;
-}
-.sw i {
+.pbar {
   flex: 1;
-  display: block;
+  height: 10px;
+  border-radius: 999px;
+  background: rgba(31, 42, 68, 0.08);
+  overflow: hidden;
 }
-.sw b {
-  height: 12px;
-  display: block;
-  background: repeating-linear-gradient(90deg, #e6e9f2 0 4px, #fff 4px 8px);
+.pbar-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #3cc9a0, #2ab58d);
+  transition: width 220ms ease;
 }
-.donut {
-  position: relative;
-  width: 112px;
-  height: 112px;
-  flex: none;
-}
-.donut svg {
-  width: 112px;
-  height: 112px;
-  transform: rotate(-90deg);
-}
-.donut div {
-  position: absolute;
-  inset: 0;
-  display: grid;
-  place-items: center;
-  font-size: 26px;
-  font-weight: 800;
+.pbar-pct {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: #12775c;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 
 .listh {

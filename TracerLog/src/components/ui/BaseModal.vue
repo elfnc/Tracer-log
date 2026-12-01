@@ -49,7 +49,7 @@ onUnmounted(() => {
         <div
           role="dialog"
           aria-modal="true"
-          class="glass-card animate-modal-pop relative w-full rounded-[12px] shadow-xl transition-all duration-200"
+          class="glass-card animate-modal-pop relative w-full max-h-[calc(100vh-2rem)] overflow-y-auto rounded-[12px] shadow-xl transition-all duration-200"
           :class="maxWidthClass"
         >
           <header class="flex items-center justify-between border-b border-line px-5 py-3.5">
