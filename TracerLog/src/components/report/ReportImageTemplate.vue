@@ -157,13 +157,10 @@ function getDisplayDescription(desc: string): string {
 
     <ol v-if="sortedWorks.length > 0" class="jobs">
       <li v-for="w in sortedWorks" :key="w.id" class="job glass">
-        <div>
+        <div class="job-top">
           <div class="jno">
             <span>{{ w.designType || 'R' }}-{{ w.rNumber }}</span>
             <span class="cust">{{ getDisplayCustomer(w.customer) }}</span>
-          </div>
-          <div v-if="w.description && w.description.trim()" class="jdesc">
-            {{ getDisplayDescription(w.description) }}
           </div>
           <span
             class="pill"
@@ -177,7 +174,15 @@ function getDisplayDescription(desc: string): string {
           </span>
         </div>
 
-        <div v-if="getWorkImages(w.id).length > 0" class="thumbs">
+        <div v-if="w.description && w.description.trim()" class="jdesc">
+          {{ getDisplayDescription(w.description) }}
+        </div>
+
+        <div
+          v-if="!isCompact && getWorkImages(w.id).length > 0"
+          class="thumbs"
+          :data-count="Math.min(getWorkImages(w.id).length, 3)"
+        >
           <div
             v-for="(imgUrl, idx) in getWorkImages(w.id).slice(0, 3)"
             :key="idx"
@@ -496,20 +501,27 @@ function getDisplayDescription(desc: string): string {
   gap: 10px;
 }
 .job {
-  display: grid;
-  grid-template-columns: 1fr auto;
-  gap: 14px;
-  align-items: center;
-  padding: 14px 16px 14px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px 18px;
   border-radius: 18px;
 }
+.job-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
 .jno {
+  min-width: 0;
+  flex: 1;
   font-size: 19px;
   font-weight: 800;
   font-variant-numeric: tabular-nums;
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px 10px;
   flex-wrap: wrap;
 }
 .cust {
@@ -520,19 +532,20 @@ function getDisplayDescription(desc: string): string {
   background: rgba(255, 255, 255, 0.8);
   box-shadow: inset 0 0 0 1px rgba(31, 42, 68, 0.08);
   color: #3c4766;
+  max-width: 100%;
+  overflow-wrap: anywhere;
 }
 .jdesc {
   font-size: 14px;
   line-height: 1.4;
   color: #4a5472;
-  margin-top: 5px;
   overflow-wrap: anywhere;
 }
 .pill {
+  flex-shrink: 0;
   display: inline-flex;
   align-items: center;
   gap: 7px;
-  margin-top: 9px;
   font-size: 12.5px;
   font-weight: 700;
   padding: 6px 13px;
@@ -548,19 +561,35 @@ function getDisplayDescription(desc: string): string {
   background: var(--c);
 }
 .thumbs {
-  display: flex;
-  gap: 6px;
+  display: grid;
+  gap: 8px;
+  width: 100%;
+}
+.thumbs[data-count='1'] {
+  grid-template-columns: minmax(0, 340px);
+}
+.thumbs[data-count='2'] {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.thumbs[data-count='3'] {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
 }
 .th {
   position: relative;
-  width: 68px;
-  height: 68px;
+  width: 100%;
   border-radius: 12px;
   background-size: cover;
   background-position: center;
   box-shadow:
     0 0 0 2px rgba(255, 255, 255, 0.95),
     0 4px 10px rgba(31, 42, 68, 0.12);
+}
+.thumbs[data-count='1'] .th {
+  aspect-ratio: 16 / 9;
+}
+.thumbs[data-count='2'] .th,
+.thumbs[data-count='3'] .th {
+  aspect-ratio: 4 / 3;
 }
 .th.more::after {
   content: attr(data-more);
@@ -570,7 +599,7 @@ function getDisplayDescription(desc: string): string {
   background: rgba(31, 42, 68, 0.55);
   color: #fff;
   font-weight: 800;
-  font-size: 16px;
+  font-size: 18px;
   display: grid;
   place-items: center;
 }
@@ -579,28 +608,18 @@ function getDisplayDescription(desc: string): string {
   gap: 7px;
 }
 .pearl-card.compact .job {
-  padding: 10px 14px 10px 18px;
+  padding: 10px 16px;
+  gap: 6px;
 }
 .pearl-card.compact .jno {
   font-size: 16.5px;
 }
 .pearl-card.compact .jdesc {
   font-size: 13px;
-  margin-top: 3px;
 }
 .pearl-card.compact .pill {
-  margin-top: 6px;
   padding: 4px 11px;
   font-size: 12px;
-}
-.pearl-card.compact .th {
-  width: 48px;
-  height: 48px;
-  border-radius: 9px;
-}
-.pearl-card.compact .th.more::after {
-  font-size: 13px;
-  border-radius: 9px;
 }
 
 .empty {
