@@ -30,6 +30,7 @@ export interface AdminReport {
 }
 
 export interface CreateAdminReportDto {
+  id?: string
   title: string
   startDate: string
   endDate: string

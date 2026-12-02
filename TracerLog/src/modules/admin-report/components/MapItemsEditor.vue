@@ -67,11 +67,14 @@ function normalizeOrders(next: AdminMapItem[]): AdminMapItem[] {
 }
 
 function addItem() {
+  const inheritedDesignType: DesignType =
+    items.value[items.value.length - 1]?.designType || 'R'
+
   const next: AdminMapItem[] = [
     ...items.value,
     {
       id: crypto.randomUUID(),
-      designType: 'R',
+      designType: inheritedDesignType,
       rNumber: '',
       sppNumber: '',
       order: items.value.length,
