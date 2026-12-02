@@ -395,289 +395,126 @@
 
 ---
 
-## Admin Report Generator — WhatsApp Import & Consolidation
+## Admin Report — Manual Map Report Management & Generator
 
-> Import, parse, review, and consolidate daily reports from multiple designers into one standardized company report.
+> Manual map report management for engraving handover: create report, add R# & SPP items, attach multiple proof photos, validate, and generate standardized WhatsApp text.
 >
-> Status: Backlog
+> Status: Planned (Spec: `admin_report_plan.md`)
 
-### Day 1 — Admin Report Foundation
+### Phase 1 — Fondasi Modul & Cleanup Legacy
 
-#### Module Setup
+#### Module Setup (Completed)
 - [x] Create Admin Report Generator page
 - [x] Add Admin Report navigation
 - [x] Create dedicated admin report layout
 - [x] Define AdminReport interface
-- [x] Define DesignerReport interface
-- [x] Define AdminTask interface
-- [x] Define parsing result types
-- [x] Define parsing warning types
 - [x] Setup admin_reports table in Dexie
 - [x] Create admin report repository
 - [x] Create admin report store
 - [x] Implement report date selection
-- [x] Use admin-selected date as default report date
 
-#### Report Data Structure
-- [x] Store report date
-- [x] Store imported raw messages
-- [x] Store parsed designer reports
-- [x] Store designer identity
-- [x] Store task details
-- [x] Store parsing warnings
-- [x] Store parsing validation status
-- [x] Store final generated report content
-- [x] Support multiple designers in one report
+#### Legacy Cleanup & New Map Report Data Model (Completed)
+- [x] Remove legacy WhatsApp import & parser types (`DesignerReport`, `AdminTask`, `ParsingWarning`, `ParsingResult`)
+- [x] Define `AdminMapItem` (`id`, `rNumber`, `sppNumber`, `order`)
+- [x] Define `AdminReportAttachment` (`id`, `reportId`, `blob`, `fileName`, `mimeType`, `size`, `createdAt`)
+- [x] Update `AdminReport` model (`title`, `startDate`, `endDate`, `items`, `generatedContent`)
+- [x] Upgrade Dexie schema (`v6`) for `adminReports` (`startDate`, `endDate`) & migrate legacy fields
+- [x] Update `admin-report.repository.ts`, `admin-report.store.ts`, and `AdminReportPage.vue` copy
 
 ---
 
-### Day 2 — WhatsApp Text Import
+### Phase 2 — Create Report & Manual Map Input
 
-#### Import Interface
-- [ ] Create WhatsApp text import page
-- [ ] Create raw text textarea
-- [ ] Add paste text action
-- [ ] Add clear imported text action
-- [ ] Add import instructions
-- [ ] Display imported character count
-- [ ] Display detected message count
-- [ ] Add parse report button
-- [ ] Handle empty input
-- [ ] Handle invalid input
+#### Report Header Form
+- [ ] Add report title input (e.g. *Laporan turun map di engraving*)
+- [ ] Add start date (`startDate`) & end date (`endDate`) inputs
+- [ ] Support single-day report (`startDate === endDate`) and date range
+- [ ] Validate `endDate >= startDate`
+- [ ] Format Indonesian report date / date range label
 
-#### Import Processing
-- [ ] Preserve original imported text
-- [ ] Normalize line endings
-- [ ] Normalize whitespace
-- [ ] Remove unnecessary empty lines
-- [ ] Split text into logical report blocks
-- [ ] Detect multiple designer reports
-- [ ] Preserve original text for debugging and correction
+#### Manual Map Items Management
+- [ ] Add `Tambah Map` action to append row efficiently
+- [ ] Input `Nomor R#` (preserve exact string, trim outer whitespace)
+- [ ] Input `Nomor SPP` (preserve exact string, trim outer whitespace)
+- [ ] Edit existing map row inline
+- [ ] Delete map row with confirmation or undo-friendly UX
+- [ ] Reorder map items (move up / move down)
+- [ ] Calculate total map count automatically
 
 ---
 
-### Day 3 — Flexible WhatsApp Parser
+### Phase 3 — Multiple Proof Photos Attachment (Local Blob)
 
-#### Designer Detection
-- [ ] Detect designer name from `Nama:` metadata
-- [ ] Detect standalone designer name
-- [ ] Support reports without profile metadata
-- [ ] Support multiple designer formats
-- [ ] Detect report boundaries
-- [ ] Handle designer names with multiple words
-- [ ] Handle inconsistent capitalization
-
-#### Report Metadata Parsing
-- [ ] Parse report date
-- [ ] Parse report time range
-- [ ] Parse division
-- [ ] Parse position
-- [ ] Support missing metadata
-- [ ] Apply admin-selected date when imported report has no date
-- [ ] Detect explicit date mismatch
-- [ ] Flag date mismatch for manual review
-
-#### Task Parsing
-- [ ] Detect R# job numbers
-- [ ] Detect R- job numbers
-- [ ] Detect S# job numbers
-- [ ] Detect S- job numbers
-- [ ] Detect D# job numbers
-- [ ] Detect D- job numbers
-- [ ] Normalize job number separators
-- [ ] Parse customer name
-- [ ] Parse task description when available
-- [ ] Parse task status
-- [ ] Support tasks with different text separators
-- [ ] Support tasks with and without bullet points
-- [ ] Handle inconsistent spacing
-- [ ] Handle uppercase and lowercase text
-
-#### Status Normalization
-- [ ] Normalize SELESAI to completed
-- [ ] Normalize PROGRESS to progress
-- [ ] Normalize common progress variations
-- [ ] Detect REVISI SELESAI
-- [ ] Detect REVISI PROGRESS
-- [ ] Flag unrecognized status
-- [ ] Preserve original status text
+- [ ] Add `adminReportAttachments` table in Dexie (`id, reportId, createdAt`)
+- [ ] Add report-level multiple image upload (`PNG`, `JPG`, `WEBP`)
+- [ ] Validate file type and file size before saving
+- [ ] Store images locally as `Blob` in IndexedDB (never upload externally)
+- [ ] Display proof photo gallery preview in report editor & review
+- [ ] Support add, remove, and full-size preview actions per photo
+- [ ] Reload persisted image `Blob`s after browser refresh
+- [ ] Cleanup attachment `Blob`s when parent `AdminReport` is deleted
 
 ---
 
-### Day 4 — Validation & Review
+### Phase 4 — Validation & Review
 
-#### Parsing Validation
-- [ ] Detect missing designer name
-- [ ] Detect missing job number
-- [ ] Detect missing customer name
-- [ ] Detect missing task status
-- [ ] Detect unrecognized task format
-- [ ] Detect duplicate job numbers
-- [ ] Detect conflicting task statuses
-- [ ] Detect explicit date mismatch
-- [ ] Generate parsing warnings
-- [ ] Mark uncertain parsing results for review
-- [ ] Preserve unrecognized lines instead of silently discarding them
-
-#### Review Interface
-- [ ] Create parsing result summary
-- [ ] Display total detected designers
-- [ ] Display total detected tasks
-- [ ] Display valid task count
-- [ ] Display tasks requiring review
-- [ ] Display parsing errors
-- [ ] Create designer report preview cards
-- [ ] Allow editing designer names
-- [ ] Allow editing task details
-- [ ] Allow editing customer names
-- [ ] Allow editing task statuses
-- [ ] Allow editing job numbers
-- [ ] Allow deleting incorrect entries
-- [ ] Allow adding missing tasks manually
-- [ ] Allow moving tasks between designers
-- [ ] Allow reviewing original imported text
-- [ ] Allow re-parsing imported text
-- [ ] Prevent generation when critical errors remain
+- [ ] Categorize validation states: `Valid`, `Needs Attention`, `Invalid`
+- [ ] Detect empty required fields (`title`, `startDate`, `endDate`, `rNumber`, `sppNumber`)
+- [ ] Detect duplicate `R#` numbers and show warning (without auto-deleting)
+- [ ] Display total map count and validation summary before generate
+- [ ] Allow editing all fields & items during review stage
 
 ---
 
-### Day 5 — Report Consolidation
+### Phase 5 — Output Generation (WhatsApp Text & Proof Photos)
 
-#### Designer Grouping
-- [ ] Group tasks by designer
-- [ ] Preserve designer order from imported messages
-- [ ] Support multiple tasks per designer
-- [ ] Support designer reports without task descriptions
-- [ ] Merge repeated designer entries when appropriate
-- [ ] Prevent accidental merging of different designers
+#### WhatsApp Text Generator
+- [ ] Create Admin Report text formatter (`{title} hari, {startDate} - {endDate}` + `{rNumber} SPP {sppNumber}` per line)
+- [ ] Live preview of generated WhatsApp text
+- [ ] Add 1-click Copy Report Text button with toast feedback
 
-#### Report Formatting
-- [ ] Create standardized company report template
-- [ ] Generate report title
-- [ ] Generate Indonesian report date
-- [ ] Generate automatic designer numbering
-- [ ] Display designer names
-- [ ] Display task descriptions when available
-- [ ] Display task list
-- [ ] Normalize job number format
-- [ ] Normalize customer name formatting
-- [ ] Normalize task status formatting
-- [ ] Preserve original task meaning
-- [ ] Support designers with no valid tasks
-- [ ] Handle long reports
-- [ ] Handle empty reports
-
-#### Output Example
-- [ ] Match company report format
-- [ ] Validate designer numbering
-- [ ] Validate task ordering
-- [ ] Validate line breaks
-- [ ] Validate task status output
-- [ ] Validate report date
-- [ ] Generate plain text output
+#### Proof Photos Export & Share
+- [ ] Add Download proof photos action (per photo or all attached proof photos)
+- [ ] Add Share proof photos via Web Share API (`navigator.canShare({ files })`) with download fallback
 
 ---
 
-### Day 6 — Report Management & Persistence
+### Phase 6 — Report History, Persistence & Backup Compatibility
 
-#### Admin Report Management
-- [ ] Save generated admin report
-- [ ] Load saved admin reports
-- [ ] Display admin report history
-- [ ] Search reports by date
-- [ ] Open saved report detail
-- [ ] Edit saved report
-- [ ] Regenerate report after editing
-- [ ] Delete saved report
-- [ ] Add delete confirmation
-- [ ] Persist report data in IndexedDB
-- [ ] Persist imported raw text
-- [ ] Persist manual corrections
-- [ ] Persist generated report content
-
-#### Copy & Export
-- [ ] Add Copy Report button
-- [ ] Implement clipboard functionality
-- [ ] Add copy success feedback
-- [ ] Preserve WhatsApp-friendly formatting
-- [ ] Add TXT export
-- [ ] Generate filename based on report date
+- [ ] Save generated `AdminReport` to IndexedDB
+- [ ] Display saved Admin Report history list
+- [ ] Search / filter saved reports by date or title
+- [ ] Open saved report detail & edit existing report
+- [ ] Regenerate WhatsApp text output after editing
+- [ ] Delete saved report with confirmation modal
+- [ ] Include `adminReports` in DailyLog JSON Backup & Restore (`backupParser.ts` / `backupRestore.ts`)
 
 ---
 
-### Day 7 — Testing & Finalization
+### Phase 7 — Testing & Critical Validation
 
-#### Parser Testing
-- [ ] Test standalone designer name format
-- [ ] Test complete metadata format
-- [ ] Test report without metadata
-- [ ] Test R# job number format
-- [ ] Test R- job number format
-- [ ] Test S# and S- job number formats
-- [ ] Test D# and D- job number formats
-- [ ] Test inconsistent whitespace
-- [ ] Test inconsistent capitalization
-- [ ] Test missing task fields
-- [ ] Test misspelled status
-- [ ] Test multiple designers in one import
-- [ ] Test multiple tasks per designer
-- [ ] Test duplicate job numbers
-- [ ] Test conflicting task data
-- [ ] Test reports with different explicit dates
-- [ ] Test reports without explicit dates
-- [ ] Test admin-selected report date
-
-#### Workflow Testing
-- [ ] Test paste imported messages
-- [ ] Test parsing workflow
-- [ ] Test manual correction
-- [ ] Test designer grouping
-- [ ] Test report generation
-- [ ] Test clipboard copy
-- [ ] Test TXT export
-- [ ] Test report persistence
-- [ ] Test browser refresh persistence
-- [ ] Test saved report editing
-- [ ] Test empty states
-- [ ] Test error handling
-- [ ] Test responsive layout
-- [ ] Test dark mode consistency
+#### Functional & Validation Testing
+- [ ] Test single-day and multi-day date range formatting
+- [ ] Test validation when `endDate < startDate`
+- [ ] Test adding, editing, reordering, and deleting map items
+- [ ] Test duplicate `R#` warning behavior
+- [ ] Test `R#` & `SPP` string preservation (no altered digits or prefixes)
+- [ ] Test multiple proof photos upload, preview, delete, and refresh persistence
+- [ ] Test WhatsApp text copy & proof photos download / share
+- [ ] Test saved report edit & regenerate flow
+- [ ] Test responsive layout & dark mode consistency
 
 #### Critical Validation
-- [ ] No imported task is silently discarded
-- [ ] No task is assigned to the wrong designer without warning
-- [ ] No duplicate tasks are silently generated
-- [ ] No incorrect status is silently accepted
-- [ ] No explicit date mismatch is silently ignored
-- [ ] Missing dates always use admin-selected report date
-- [ ] Original imported text remains accessible
-- [ ] Manual corrections persist after refresh
-- [ ] Generated report matches reviewed data
-- [ ] Output matches company report format
-- [ ] Existing Personal Worklog remains unaffected
-- [ ] Existing Daily Report Generator remains functional
-- [ ] Existing backup and restore remain functional
+- [ ] Generated WhatsApp text matches exact format (`{title} hari, ...` + `{rNumber} SPP {sppNumber}`)
+- [ ] No `R#` or `SPP` value is silently altered or discarded
+- [ ] Proof photos are stored strictly local (`Blob` in IndexedDB)
+- [ ] Personal Worklog (`Workspace`) & Daily Report remain completely unaffected
+- [ ] Existing Backup & Restore remain functional
 
 ---
 
 ## Future Enhancement — Admin Report
 
-### Import Improvements
-- [ ] Support importing TXT files
-- [ ] Support importing WhatsApp exported chat files
-- [ ] Support drag and drop text files
-- [ ] Add import preview before parsing
-
-### Parser Improvements
-- [ ] Add configurable designer name aliases
-- [ ] Add configurable customer name aliases
-- [ ] Add custom status mapping
-- [ ] Improve ambiguous text detection
-- [ ] Consider AI-assisted parsing for highly inconsistent messages
-
-### Admin Productivity
-- [ ] Add weekly consolidated report
-- [ ] Add monthly consolidated report
-- [ ] Add designer work statistics
-- [ ] Add completed vs progress summary
-- [ ] Add revision statistics
+- [ ] Export Admin Report summary to CSV / Excel
+- [ ] Quick template presets for recurring report titles (e.g. *Engraving*, *Rotary*, *Digital*)
+- [ ] Weekly / monthly map count recap statistics

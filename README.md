@@ -2,83 +2,80 @@
 
 > **Log it. Report it.** — Personal Worklog & WhatsApp Daily Report Generator
 >
-> Modern, minimal, and local-first productivity tool to manage daily graphic design / tracing jobs and generate one-click copyable WhatsApp daily reports matching company standards.
+> Modern, minimal, and local-first productivity tool to manage daily graphic design / tracing jobs, attach visual previews, and generate one-click WhatsApp text & PNG image reports.
 
 ---
 
 ## 📌 Project Overview
 
-**DailyLog** adalah aplikasi web personal yang dirancang khusus untuk mempermudah **Design Tracer** dalam mencatat, mengelola, dan memantau pekerjaan harian (berdasarkan nomor design dan nama pelanggan), serta menghasilkan rekap laporan kerja harian secara otomatis dengan format yang langsung siap ditempel (*paste*) ke WhatsApp grup kantor.
+**DailyLog** adalah aplikasi web personal yang dirancang khusus untuk mempermudah **Design Tracer** dalam mencatat, mengelola, dan memantau pekerjaan harian (berdasarkan nomor design dan nama pelanggan), melampirkan gambar hasil desain, serta menghasilkan rekap laporan kerja harian dalam format **teks WhatsApp** maupun **kartu gambar PNG** siap bagikan.
 
-Aplikasi ini beroperasi dengan filosofi **Local-First** — tanpa backend, tanpa login akun, dan tanpa server database terpusat. Seluruh data tersimpan aman dan privat di dalam peramban (*browser*) komputer masing-masing.
+Aplikasi ini beroperasi dengan filosofi **Local-First** — tanpa backend, tanpa login akun, dan tanpa server database terpusat. Seluruh data teks maupun file gambar (`Blob`) tersimpan aman dan privat di dalam peramban (*browser*) komputer masing-masing.
 
 ---
 
 ## ✨ Fitur Utama
 
 ### 1. 📊 Dashboard
-* **Ringkasan Aktivitas**: Statistik reaktif pekerjaan hari ini (*Total Hari Ini*, *Selesai*, *Dalam Proses*, *Revisi*).
-* **Pekerjaan Terbaru**: Daftar pekerjaan yang baru saja dicatat dengan indikator catatan internal dan badge status.
-* **Aksi Cepat**: Tombol `+ Tambah Pekerjaan` dan jalan pintas menuju halaman Laporan Harian.
-* **Tanggal Lokal**: Penunjuk hari dan tanggal lokal Indonesia real-time.
+* **Greeting & Tanggal Lokal**: Sapaan sesuai waktu (*Selamat pagi/siang/sore/malam*) beserta penunjuk hari dan tanggal lokal Indonesia.
+* **Ringkasan Aktivitas**: Statistik reaktif pekerjaan hari ini (*Total Hari Ini*, *Dalam Proses*, *Selesai*).
+* **Pekerjaan Terbaru & Aksi Cepat**: Daftar pekerjaan terbaru dengan badge status dan pintasan langsung menuju **Workspace**.
 
-### 2. 📋 Kanban Board
-* **4 Kolom Status Standar**:
-  * `PROGRESS`
+### 2. 🧩 Unified Workspace (`/workspace`)
+Menggabungkan **Task Management (Kanban)** dan **Live Daily Report** dalam satu halaman (*split 2-pane* di desktop, *segmented switcher* di mobile/tablet):
+* **Kanban 2 Status Sederhana**:
+  * `PROGRESS` (otomatis *carry-over* ke hari berikutnya jika belum selesai)
   * `SELESAI`
-  * `REVISI PROGRESS`
-  * `REVISI SELESAI`
-* **Drag and Drop Interaktif**: Geser kartu pekerjaan antar kolom untuk memperbarui status secara otomatis ke IndexedDB.
-* **Pencarian & Filter Cepat**: Cari instan berdasarkan nomor R# atau nama customer, serta filter tanggal (*Hari Ini*, *Semua Tanggal*, atau tanggal kustom).
-* **Quick Add Per Kolom**: Tambah pekerjaan baru langsung dengan status kolom terpilih.
+* **Drag & Drop + Quick Toggle**: Geser kartu antar kolom atau klik langsung tombol aksi cepat (**Tandai Selesai** / **Kembalikan**) pada kartu.
+* **Tambah Cepat & Multi-Input**:
+  * Tombol **Simpan & Tambah Lagi** untuk mencatat banyak pekerjaan berturut-turut tanpa menutup modal.
+  * Dropdown riwayat otomatis saat mengklik field **Customer** dan **Keterangan Pekerjaan** agar tidak perlu mengetik ulang.
+* **Pencarian & Filter Terpadu**: Cari berdasarkan nomor design atau customer, serta filter tanggal (*Hari Ini*, *Kemarin*, *Semua Tanggal*, atau tanggal kustom) yang otomatis tersinkronisasi dengan panel laporan.
 
-### 3. 🔒 Catatan Internal (Work Notes)
-* Setiap pekerjaan memiliki kolom catatan internal (misal: nomor area SO, instruksi cetak, spesifikasi teknis).
-* **Kerahasiaan Terjamin**: Catatan internal **100% tidak pernah disertakan** ke dalam format rekap WhatsApp.
-* Dilengkapi ikon indikator pada kartu pekerjaan jika terdapat catatan internal.
+### 3. 🖼️ Task Detail Page (`/work/:id`) & Lampiran Gambar
+* **Halaman Detail Terpisah**: Klik kartu pekerjaan untuk membuka halaman detail guna mengedit data, keterangan pekerjaan, atau catatan internal.
+* **Upload Multi-Gambar Lokal**: Mendukung `PNG`, `JPG`, dan `WEBP` (maks. **2 MB** per file) langsung saat tambah task maupun di halaman detail.
+* **Tersimpan sebagai Blob di IndexedDB**: Gambar dapat di-preview ukuran penuh, dihapus per item, dan ditampilkan sebagai thumbnail di live preview laporan.
 
-### 4. 📝 Daily Report Generator
-* **Format Standar Kantor**: Menghasilkan format teks persis seperti template resmi perusahaan:
+### 4. 🔒 Catatan Internal (Work Notes)
+* Setiap pekerjaan memiliki kolom catatan internal (misal: nomor area SO, instruksi cetak, detail revisi).
+* **Kerahasiaan Terjamin**: Catatan internal **100% tidak pernah disertakan** ke dalam output teks WhatsApp maupun kartu gambar PNG.
+
+### 5. 📝 Live Daily Report (Teks WhatsApp & Kartu Gambar PNG)
+* **Teks WhatsApp Real-Time**:
   ```text
   Rekap laporan, Jumat 13 - 11 - 2026
+  08:00 - 10:00
   Nama : Elfrian T. Setiawan
-  divisi : digital printing
-  bagian : designer junior
+  Divisi : Digital printing
+  Bagian : Designer junior
 
-  R# 2610240 / GIS / REVISI SELESAI
-  R# 2611138 / GIS / PROGRESS
+  R-2611219 / KHARISMA / Mengerjakan Produksi Rotary / Selesai
+  S-2611220 / ANEKA / Progress
   ```
-* **1-Klik Salin Laporan**: Tombol `Salin Laporan` menyalin teks plain text langsung ke clipboard dengan notifikasi toast.
-* **Penyimpanan Riwayat Laporan**: Fitur `Simpan Laporan` untuk mengarsipkan rekap harian ke dalam riwayat.
-* **Pencegahan Human Error**: Tanggal dalam Bahasa Indonesia otomatis, status selalu uppercase, dan urutan kronologis berdasarkan waktu input.
+  * Mendukung prefix kategori **Rotary (`R-`)**, **Sublim (`S-`)**, dan **Digital (`D-`)**.
+  * Mendukung **Slot Waktu 24 Jam** opsional, **1-Klik Salin Laporan**, **Kirim ke WhatsApp**, dan arsip **Riwayat Laporan Tersimpan**.
+* **Kartu Gambar PNG (Landscape 800px, Tinggi Adaptif)**:
+  * Tersedia **3 pilihan tema** di live preview: **Pearl Glass**, **Clean Korporat**, dan **Clean Colorful**.
+  * **Preview Ukuran Penuh (PNG)**: Otomatis merender gambar PNG resolusi tinggi (`pixelRatio: 2`) dengan tombol **Copy Gambar** (clipboard), **Download PNG** (`dailylog-report-YYYY-MM-DD.png`), dan **Share WhatsApp** (Web Share API dengan fallback download PNG).
 
-### 5. 🗄️ Work History
-* Arsip komprehensif seluruh riwayat pekerjaan yang pernah dicatat.
-* Filter status, pencarian ganda (R# & customer), dan filter rentang waktu (*Hari Ini*, *7 Hari Terakhir*, *Bulan Ini*, atau *Pilih Tanggal*).
-* Klik baris pekerjaan untuk membuka modal detail, mengedit, atau menghapus data.
+### 6. 🗄️ Work History, Admin Report & Settings
+* **Work History (`/history`)**: Arsip lengkap seluruh pekerjaan dengan pencarian, filter status, dan filter rentang tanggal.
+* **Admin Report (`/admin-report`)**: Fondasi modul laporan admin (dalam tahap pengembangan menuju *Manual Map Report Management & Generator*).
+* **Settings (`/settings`)**: Pengaturan profil karyawan dengan live preview header laporan, serta fitur **Backup & Restore JSON** (mode *Merge* atau *Replace*).
 
-### 6. ⚙️ Settings & Profil Karyawan
-* Atur data diri: **Nama Lengkap**, **Divisi**, dan **Bagian / Posisi**.
-* **Live Preview**: Pratinjau langsung 4 baris header WhatsApp yang berubah real-time saat data diedit.
-* Perubahan profil di Settings otomatis terhubung ke generator laporan harian.
-
-### 7. 🎨 Sistem Desain & Collapsible Sidebar
-* **Palet Warna**: Mengadopsi palet modern [Colorhunt](https://colorhunt.co/palette/071b2b167d8db9e4e8eeeeee):
-  * Dark Navy: `#071B2B`
-  * Deep Teal (Primary): `#167D8D`
-  * Ice Cyan (Accent): `#B9E4E8`
-  * Soft Grey (Light Base): `#EEEEEE`
-* **Mode Terang & Gelap**: Switch tema yang konsisten dan nyaman di mata.
-* **Collapsible Sidebar**: Sidebar fleksibel dengan 2 mode (tampilan penuh dan mode ciut/icon-only) yang tersimpan di `localStorage`.
+### 7. 🎨 Sistem Desain & Navigasi Topbar
+* **Warm Creative Workspace + Hybrid Glass**: Latar krem hangat (`#FAF7F2`) dengan aksen indigo (`#5B4BDB`) & kuning hangat (`#F5C84B`) pada Light Mode, serta Warm Charcoal (`#1C1815` / `#8B7DF5`) pada Dark Mode.
+* **Topbar Navigation**: Header sticky horizontal dengan menu `Dashboard`, `Workspace`, `Work History`, `Admin Report`, switch tema Light/Dark, profil pill, dan menu dropdown responsif untuk mobile.
 
 ---
 
 ## 🛡️ Arsitektur Local-First & Privasi
 
-TracerLog dibangun dengan prinsip **Local-First**:
-* Menggunakan **IndexedDB** melalui pustaka **Dexie.js**.
-* **Keamanan Privasi**: Tidak ada data yang dikirim ke server cloud pihak ketiga.
-* **Multi-Pengguna Tanpa Server**: Jika di-deploy ke Vercel atau Netlify, Anda dan rekan kantor dapat membuka link yang sama secara independen. Data profil dan pekerjaan tiap orang tersimpan di browser komputernya masing-masing dan **tidak akan pernah tercampur**.
+DailyLog dibangun dengan prinsip **Local-First**:
+* Menggunakan **IndexedDB** melalui pustaka **Dexie.js** (`tracerlog_db`).
+* **Keamanan Privasi**: Tidak ada data pekerjaan maupun file gambar yang dikirim ke server cloud pihak ketiga.
+* **Multi-Pengguna Tanpa Server**: Jika di-deploy ke Vercel atau Netlify, tiap pengguna dapat mengakses aplikasi secara independen dengan data yang tersimpan lokal di browser masing-masing.
 
 ---
 
@@ -93,6 +90,7 @@ TracerLog dibangun dengan prinsip **Local-First**:
 | **Typography** | Plus Jakarta Sans (`@fontsource-variable/plus-jakarta-sans`) |
 | **Database** | IndexedDB via [Dexie.js](https://dexie.org/) |
 | **State Management** | [Pinia](https://pinia.vuejs.org/) |
+| **Image Export** | [html-to-image](https://github.com/bubkoo/html-to-image) |
 | **Date Handling** | [date-fns](https://date-fns.org/) (dengan locale `id`) |
 | **Icons** | [Lucide Vue](https://lucide.dev/) |
 
@@ -102,7 +100,7 @@ TracerLog dibangun dengan prinsip **Local-First**:
 
 ### Prasyarat
 * [Node.js](https://nodejs.org/) versi 20+ (direkomendasikan v24 LTS)
-* Package manager: `pnpm` (atau `npm` / `yarn`)
+* Package manager: `pnpm`
 
 ### Langkah Menjalankan:
 ```bash
@@ -119,24 +117,22 @@ pnpm dev
 # http://localhost:5173
 ```
 
-### Build untuk Produksi:
+### Build & Verifikasi:
 ```bash
+node --experimental-strip-types scripts/test-validation.ts
+pnpm lint
 pnpm build
 ```
-File hasil kompilasi siap di-deploy akan berada di direktori `dist/`.
+File hasil kompilasi siap di-deploy berada di direktori `dist/`.
 
 ---
 
 ## 📖 Alur Kerja Harian (Workflow)
 
-1. **Awal Penggunaan**: Buka menu **Settings**, sesuaikan nama Anda, divisi, dan bagian.
-2. **Pagi / Siang**: Catat pekerjaan saat order masuk dengan mengklik **Tambah Pekerjaan** (masukkan nomor R#, nama customer, status, dan catatan internal nomor area jika ada).
-3. **Selama Pengerjaan**: Geser kartu di **Kanban Board** sesuai progres pengerjaan (misal dari `PROGRESS` ke `SELESAI` atau `REVISI SELESAI`).
-4. **Sore / Akhir Shift**: 
-   * Buka menu **Daily Report**.
-   * Periksa pratinjau rekap WhatsApp.
-   * Klik tombol **Salin Laporan**.
-   * Buka grup WhatsApp kantor dan tinggal **Ctrl + V (Paste)** & Kirim!
+1. **Awal Penggunaan**: Buka **Settings**, sesuaikan Nama Lengkap, Divisi, dan Bagian/Posisi.
+2. **Input Pekerjaan**: Buka **Workspace**, klik **Tambah Pekerjaan** (pilih kategori `R`/`S`/`D`, isi nomor design, customer, keterangan opsional, catatan internal, dan lampiran gambar jika ada). Gunakan **Simpan & Tambah Lagi** untuk input banyak task sekaligus.
+3. **Update Progress**: Geser kartu dari kolom `PROGRESS` ke `SELESAI`, atau klik tombol **Tandai Selesai** langsung pada kartu.
+4. **Kirim Laporan**: Pada panel **Daily Report** di sisi kanan Workspace, klik **Salin Laporan** untuk teks WhatsApp, atau buka tab **Kartu Gambar** untuk memilih tema lalu **Copy Gambar** / **Download PNG** / **Share WhatsApp**.
 
 ---
 

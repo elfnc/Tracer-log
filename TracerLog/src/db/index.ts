@@ -73,6 +73,42 @@ export class TracerLogDatabase extends Dexie {
             }
           })
       })
+
+    // v6: migrasi adminReports ke model Manual Map Report (title, startDate, endDate, items)
+    this.version(6)
+      .stores({
+        works: 'id, rNumber, customer, status, workDate, createdAt, updatedAt',
+        profiles: 'id',
+        dailyReports: 'id, reportDate, createdAt',
+        adminReports: 'id, startDate, endDate, createdAt, updatedAt',
+        workAttachments: 'id, workId, createdAt',
+      })
+      .upgrade((tx) => {
+        return tx
+          .table('adminReports')
+          .toCollection()
+          .modify((report: Record<string, unknown>) => {
+            const fallbackDate =
+              typeof report.reportDate === 'string' ? report.reportDate : ''
+            if (typeof report.title !== 'string') {
+              report.title = 'Laporan turun map di engraving'
+            }
+            if (typeof report.startDate !== 'string') {
+              report.startDate = fallbackDate
+            }
+            if (typeof report.endDate !== 'string') {
+              report.endDate = fallbackDate
+            }
+            if (!Array.isArray(report.items)) {
+              report.items = []
+            }
+            delete report.reportDate
+            delete report.rawText
+            delete report.designerReports
+            delete report.warnings
+            delete report.validationStatus
+          })
+      })
   }
 }
 

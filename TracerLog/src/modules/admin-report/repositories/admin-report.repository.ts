@@ -10,19 +10,14 @@ export const adminReportRepository = {
     return await db.adminReports.get(id)
   },
 
-  async getByDate(reportDate: string): Promise<AdminReport[]> {
-    return await db.adminReports.where('reportDate').equals(reportDate).toArray()
-  },
-
   async create(dto: CreateAdminReportDto): Promise<AdminReport> {
     const now = new Date().toISOString()
     const newReport: AdminReport = {
       id: crypto.randomUUID(),
-      reportDate: dto.reportDate,
-      rawText: dto.rawText ?? '',
-      designerReports: dto.designerReports ?? [],
-      warnings: dto.warnings ?? [],
-      validationStatus: dto.validationStatus ?? 'valid',
+      title: dto.title.trim(),
+      startDate: dto.startDate,
+      endDate: dto.endDate,
+      items: dto.items ?? [],
       generatedContent: dto.generatedContent ?? '',
       createdAt: now,
       updatedAt: now,

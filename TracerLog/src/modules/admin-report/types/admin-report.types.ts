@@ -1,85 +1,35 @@
-export type AdminTaskStatus =
-  | 'completed'
-  | 'progress'
-  | 'revision_completed'
-  | 'revision_progress'
-  | 'unknown'
-
-export type ParsingStatus = 'valid' | 'needs_review' | 'invalid'
-
-export type ParsingWarningType =
-  | 'missing_designer_name'
-  | 'missing_job_number'
-  | 'missing_customer_or_description'
-  | 'missing_status'
-  | 'unrecognized_status'
-  | 'invalid_job_number'
-  | 'duplicate_job_number'
-  | 'conflicting_status'
-  | 'date_mismatch'
-  | 'unrecognized_format'
-
-export interface AdminTask {
+export interface AdminMapItem {
   id: string
-  jobNumber: string
-  customer?: string
-  description?: string
-  originalStatus: string
-  status: AdminTaskStatus
-  parsingStatus: ParsingStatus
-  rawText: string
+  rNumber: string
+  sppNumber: string
+  order: number
 }
 
-export interface DesignerReport {
+export interface AdminReportAttachment {
   id: string
-  designerName: string
-  division?: string
-  position?: string
-  reportDate?: string
-  timeRange?: {
-    start: string
-    end: string
-  }
-  tasks: AdminTask[]
-  rawText: string
-}
-
-export interface ParsingWarning {
-  id: string
-  type: ParsingWarningType
-  message: string
-  designerId?: string
-  taskId?: string
-  rawText?: string
-}
-
-export interface ParsingResult {
-  designerReports: DesignerReport[]
-  warnings: ParsingWarning[]
-  validationStatus: ParsingStatus
-  totalDesigners: number
-  totalTasks: number
-  validTaskCount: number
-  reviewTaskCount: number
+  reportId: string
+  blob: Blob
+  fileName: string
+  mimeType: string
+  size: number
+  createdAt: string // ISO
 }
 
 export interface AdminReport {
   id: string
-  reportDate: string // YYYY-MM-DD (default mengikuti tanggal pilihan admin)
-  rawText: string
-  designerReports: DesignerReport[]
-  warnings: ParsingWarning[]
-  validationStatus: ParsingStatus
+  title: string
+  startDate: string // YYYY-MM-DD
+  endDate: string // YYYY-MM-DD
+  items: AdminMapItem[]
   generatedContent: string
-  createdAt: string
-  updatedAt: string
+  createdAt: string // ISO
+  updatedAt: string // ISO
 }
 
 export interface CreateAdminReportDto {
-  reportDate: string
-  rawText?: string
-  designerReports?: DesignerReport[]
-  warnings?: ParsingWarning[]
-  validationStatus?: ParsingStatus
+  title: string
+  startDate: string
+  endDate: string
+  items?: AdminMapItem[]
   generatedContent?: string
 }
