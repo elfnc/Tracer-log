@@ -1,7 +1,8 @@
 <script setup lang="ts">
-import { ref, reactive, watch } from 'vue'
+import { ref, reactive, computed, watch, nextTick, onUnmounted } from 'vue'
 import { format } from 'date-fns'
 import { ImagePlus, X, AlertCircle } from '@lucide/vue'
+import { useWorkStore } from '@/stores/workStore'
 import type { DesignType, Work, WorkStatus } from '@/types'
 import { DESIGN_TYPES, WORK_STATUSES } from '@/types'
 import type { CreateWorkDto } from '@/repositories/workRepository'
@@ -19,18 +20,24 @@ const props = withDefaults(
     initialData?: Partial<Work>
     submitLabel?: string
     isSubmitting?: boolean
+    allowSaveAndAddMore?: boolean
   }>(),
   {
     initialData: undefined,
     submitLabel: 'Simpan Pekerjaan',
     isSubmitting: false,
+    allowSaveAndAddMore: false,
   },
 )
 
 const emit = defineEmits<{
-  (e: 'submit', data: CreateWorkDto, files: File[]): void
+  (e: 'submit', data: CreateWorkDto, files: File[], addMore?: boolean): void
   (e: 'cancel'): void
 }>()
+
+const workStore = useWorkStore()
+const formRef = ref<HTMLFormElement | null>(null)
+const customerDatalistId = `customer-history-${Math.random().toString(36).slice(2, 8)}`
 
 const form = reactive<{
   designType: DesignType
@@ -56,11 +63,40 @@ const errors = reactive<{
   workDate?: string
 }>({})
 
+// History suggestions from recent works (most recent first, case-insensitive deduplicated)
+const sortedRecentWorks = computed(() => {
+  return [...workStore.works].sort(
+    (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),
+  )
+})
+
+function buildRecentUniqueList(extractor: (w: Work) => string, limit: number): string[] {
+  const seen = new Set<string>()
+  const result: string[] = []
+  for (const w of sortedRecentWorks.value) {
+    const val = extractor(w).trim()
+    if (!val) continue
+    const key = val.toLowerCase()
+    if (seen.has(key)) continue
+    seen.add(key)
+    result.push(val)
+    if (result.length >= limit) break
+  }
+  return result
+}
+
+const customerHistory = computed(() => buildRecentUniqueList((w) => w.customer, 12))
+const descriptionHistory = computed(() => buildRecentUniqueList((w) => w.description || '', 6))
+
 // Image attachment state
 const selectedFiles = ref<File[]>([])
 const filePreviews = ref<string[]>([])
 const imageError = ref<string | null>(null)
 const fileInput = ref<HTMLInputElement | null>(null)
+
+onUnmounted(() => {
+  clearFiles()
+})
 
 function initForm() {
   if (props.initialData) {
@@ -160,7 +196,7 @@ function validate(): boolean {
   return valid
 }
 
-function handleSubmit() {
+function handleSubmit(addMore = false) {
   if (!validate()) return
 
   emit(
@@ -175,12 +211,26 @@ function handleSubmit() {
       notes: form.notes.trim(),
     },
     [...selectedFiles.value],
+    addMore,
   )
+
+  if (addMore) {
+    form.rNumber = ''
+    form.customer = ''
+    form.description = ''
+    form.notes = ''
+    errors.rNumber = undefined
+    errors.customer = undefined
+    clearFiles()
+    nextTick(() => {
+      formRef.value?.querySelector<HTMLInputElement>('input[type="text"]')?.focus()
+    })
+  }
 }
 </script>
 
 <template>
-  <form class="space-y-4" @submit.prevent="handleSubmit">
+  <form ref="formRef" class="space-y-4" @submit.prevent="handleSubmit(false)">
     <!-- Radio Group Horizontal Kategori Design -->
     <div class="space-y-1.5">
       <label class="block text-xs font-medium text-ink-secondary">
@@ -212,13 +262,31 @@ function handleSubmit() {
         required
       />
 
-      <BaseInput
-        v-model="form.customer"
-        label="Nama Pelanggan (Customer)"
-        placeholder="Contoh: GIS"
-        :error="errors.customer"
-        required
-      />
+      <div class="space-y-1.5">
+        <BaseInput
+          v-model="form.customer"
+          label="Nama Pelanggan (Customer)"
+          placeholder="Contoh: GIS"
+          :list="customerDatalistId"
+          :error="errors.customer"
+          required
+        />
+        <datalist :id="customerDatalistId">
+          <option v-for="cust in customerHistory" :key="cust" :value="cust" />
+        </datalist>
+        <div v-if="customerHistory.length > 0" class="flex flex-wrap items-center gap-1">
+          <span class="text-[10px] text-muted mr-0.5">Riwayat:</span>
+          <button
+            v-for="cust in customerHistory.slice(0, 5)"
+            :key="cust"
+            type="button"
+            class="rounded-full border border-line bg-panel-elevated/70 px-2 py-0.5 text-[10px] font-medium text-ink-secondary hover:border-primary/50 hover:text-primary transition-colors cursor-pointer"
+            @click="form.customer = cust"
+          >
+            {{ cust }}
+          </button>
+        </div>
+      </div>
     </div>
 
     <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -238,13 +306,28 @@ function handleSubmit() {
       />
     </div>
 
-    <BaseTextarea
-      v-model="form.description"
-      label="Keterangan Pekerjaan (Opsional)"
-      placeholder="Contoh: Mengerjakan Produksi Rotary, lanjut design baru..."
-      hint="Muncul di laporan WhatsApp sebelum status (opsional)"
-      :rows="2"
-    />
+    <div class="space-y-1.5">
+      <BaseTextarea
+        v-model="form.description"
+        label="Keterangan Pekerjaan (Opsional)"
+        placeholder="Contoh: Mengerjakan Produksi Rotary, lanjut design baru..."
+        hint="Muncul di laporan WhatsApp sebelum status (opsional)"
+        :rows="2"
+      />
+      <div v-if="descriptionHistory.length > 0" class="flex flex-wrap items-center gap-1">
+        <span class="text-[10px] text-muted mr-0.5">Riwayat:</span>
+        <button
+          v-for="desc in descriptionHistory.slice(0, 5)"
+          :key="desc"
+          type="button"
+          class="max-w-[220px] truncate rounded-full border border-line bg-panel-elevated/70 px-2 py-0.5 text-[10px] font-medium text-ink-secondary hover:border-primary/50 hover:text-primary transition-colors cursor-pointer"
+          :title="desc"
+          @click="form.description = desc"
+        >
+          {{ desc }}
+        </button>
+      </div>
+    </div>
 
     <BaseTextarea
       v-model="form.notes"
@@ -317,9 +400,18 @@ function handleSubmit() {
       </div>
     </div>
 
-    <div class="flex items-center justify-end gap-2 pt-2">
+    <div class="flex flex-wrap items-center justify-end gap-2 pt-2">
       <BaseButton type="button" variant="ghost" @click="emit('cancel')">
         Batal
+      </BaseButton>
+      <BaseButton
+        v-if="allowSaveAndAddMore"
+        type="button"
+        variant="secondary"
+        :disabled="isSubmitting"
+        @click="handleSubmit(true)"
+      >
+        Simpan &amp; Tambah Lagi
       </BaseButton>
       <BaseButton type="submit" variant="primary" :disabled="isSubmitting">
         {{ isSubmitting ? 'Menyimpan...' : submitLabel }}

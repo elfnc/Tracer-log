@@ -122,12 +122,14 @@ function openDetail(work: Work) {
   router.push(`/work/${work.id}`)
 }
 
-async function handleCreateWork(dto: CreateWorkDto, files: File[]) {
+async function handleCreateWork(dto: CreateWorkDto, files: File[], addMore = false) {
   const created = await workStore.addWork(dto)
   if (files.length > 0 && created) {
     await attachmentRepository.addFiles(created.id, files)
   }
-  isAddModalOpen.value = false
+  if (!addMore) {
+    isAddModalOpen.value = false
+  }
   showToast(`Pekerjaan ${dto.designType || 'R'}-${dto.rNumber} berhasil ditambahkan.`)
 }
 
@@ -396,6 +398,7 @@ function formatTimeDisplay(isoStr?: string) {
     <BaseModal v-model="isAddModalOpen" title="Tambah Pekerjaan Baru">
       <WorkForm
         submit-label="Simpan Pekerjaan"
+        allow-save-and-add-more
         @submit="handleCreateWork"
         @cancel="isAddModalOpen = false"
       />

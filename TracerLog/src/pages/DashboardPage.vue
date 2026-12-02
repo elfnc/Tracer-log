@@ -36,12 +36,14 @@ onMounted(async () => {
   await Promise.all([workStore.fetchWorks(), profileStore.fetchProfile()])
 })
 
-async function handleCreateWork(data: CreateWorkDto, files: File[]) {
+async function handleCreateWork(data: CreateWorkDto, files: File[], addMore = false) {
   const created = await workStore.addWork(data)
   if (files.length > 0 && created) {
     await attachmentRepository.addFiles(created.id, files)
   }
-  isAddModalOpen.value = false
+  if (!addMore) {
+    isAddModalOpen.value = false
+  }
 }
 
 function openDetail(work: Work) {
@@ -231,6 +233,7 @@ function formatDisplayDate(dateStr: string) {
     <BaseModal v-model="isAddModalOpen" title="Tambah Pekerjaan Baru">
       <WorkForm
         submit-label="Tambah Pekerjaan"
+        allow-save-and-add-more
         @submit="handleCreateWork"
         @cancel="isAddModalOpen = false"
       />

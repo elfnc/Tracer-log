@@ -27,7 +27,7 @@ export async function generateReportImageBlob(element: HTMLElement): Promise<Blo
 
   const blob = await toBlob(element, {
     pixelRatio: 2,
-    cacheBust: true,
+    cacheBust: false,
   })
 
   if (!blob) {
@@ -46,6 +46,22 @@ export function downloadReportImage(blob: Blob, filename: string): void {
   link.click()
   document.body.removeChild(link)
   setTimeout(() => URL.revokeObjectURL(url), 1000)
+}
+
+export async function copyReportImageToClipboard(blob: Blob): Promise<boolean> {
+  if (
+    typeof navigator === 'undefined' ||
+    !navigator.clipboard?.write ||
+    typeof ClipboardItem === 'undefined'
+  ) {
+    return false
+  }
+  try {
+    await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })])
+    return true
+  } catch {
+    return false
+  }
 }
 
 export type ShareImageResult = 'shared' | 'fallback-downloaded' | 'cancelled'
@@ -74,7 +90,7 @@ export async function shareReportImage(
       if (err instanceof Error && err.name === 'AbortError') {
         return 'cancelled'
       }
-      throw err
+      // Fall through to PNG download fallback when native share fails
     }
   }
 

@@ -9,6 +9,8 @@ import {
   toTitleCaseIfAllLowercase,
 } from '@/utils/textFormatter'
 import ReportThemeDecor from '@/components/report/ReportThemeDecor.vue'
+import CorporateTemplateBody from '@/components/report/themes/CorporateTemplateBody.vue'
+import ColorfulTemplateBody from '@/components/report/themes/ColorfulTemplateBody.vue'
 import '@/assets/report-themes.css'
 
 const props = withDefaults(
@@ -102,8 +104,38 @@ function getDisplayDescription(desc: string): string {
   <div class="report-card" :class="`theme-${theme}`">
     <ReportThemeDecor :theme="theme" />
 
-    <!-- Horizontal Compact Header -->
-    <header class="head">
+    <!-- Clean Korporat Layout -->
+    <CorporateTemplateBody
+      v-if="theme === 'clean-corporate'"
+      :formatted-date="formattedDate"
+      :formatted-time-slot="formattedTimeSlot"
+      :profile="profile"
+      :profile-initials="profileInitials"
+      :works="sortedWorks"
+      :selesai-count="selesaiCount"
+      :progress-count="progressCount"
+      :completion-rate="completionRate"
+      :attachments-by-work-id="attachmentsByWorkId"
+    />
+
+    <!-- Clean Colorful Layout -->
+    <ColorfulTemplateBody
+      v-else-if="theme === 'clean-colorful'"
+      :formatted-date="formattedDate"
+      :formatted-time-slot="formattedTimeSlot"
+      :profile="profile"
+      :profile-initials="profileInitials"
+      :works="sortedWorks"
+      :selesai-count="selesaiCount"
+      :progress-count="progressCount"
+      :completion-rate="completionRate"
+      :attachments-by-work-id="attachmentsByWorkId"
+    />
+
+    <!-- Pearl Glass Layout (Default) -->
+    <template v-else>
+      <!-- Horizontal Compact Header -->
+      <header class="head">
       <div class="head-title">
         <h1>Rekap Laporan Harian</h1>
       </div>
@@ -227,15 +259,16 @@ function getDisplayDescription(desc: string): string {
     </div>
 
     <!-- Footer -->
-    <footer class="foot">
-      <span>Generated with <b>DailyLog</b></span>
-      <span class="cmyk" aria-hidden="true">
-        <i style="background: #6fc9dc"></i>
-        <i style="background: #ee7b9b"></i>
-        <i style="background: #f2c94c"></i>
-        <i style="background: #1f2a44"></i>
-      </span>
-    </footer>
+      <footer class="foot">
+        <span>Generated with <b>DailyLog</b></span>
+        <span class="cmyk" aria-hidden="true">
+          <i style="background: #6fc9dc"></i>
+          <i style="background: #ee7b9b"></i>
+          <i style="background: #f2c94c"></i>
+          <i style="background: #1f2a44"></i>
+        </span>
+      </footer>
+    </template>
   </div>
 </template>
 
@@ -275,7 +308,7 @@ function getDisplayDescription(desc: string): string {
     repeating-linear-gradient(-45deg, rgba(31, 42, 68, 0.018) 0 2px, transparent 2px 6px);
 }
 
-.report-card > * {
+.report-card > *:not(.decor-layer) {
   position: relative;
   z-index: 1;
 }
