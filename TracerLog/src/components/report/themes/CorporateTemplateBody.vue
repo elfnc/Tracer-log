@@ -54,7 +54,6 @@ function formatIndex(idx: number): string {
           <span v-if="profile.position">{{ profile.position }}</span>
         </div>
       </div>
-      <div class="corp-emp-badge">TRACER LOG</div>
     </section>
 
     <!-- 3-Column KPI Strip -->
