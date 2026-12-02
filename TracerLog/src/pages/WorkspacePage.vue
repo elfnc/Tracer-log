@@ -9,13 +9,16 @@ import {
   Clock,
   Columns3,
   Copy,
+  Download,
   FileText,
   History,
   Image as ImageIcon,
   Maximize2,
   Plus,
+  RefreshCw,
   RotateCcw,
   Search,
+  Share2,
   Trash2,
   X,
 } from '@lucide/vue'
@@ -25,10 +28,17 @@ import { useWorkStore } from '@/stores/workStore'
 import { useProfileStore } from '@/stores/profileStore'
 import { useReportStore } from '@/stores/reportStore'
 import { generateDailyReportContent, type ReportTimeSlot } from '@/utils/reportGenerator'
+import {
+  buildReportImageFilename,
+  copyReportImageToClipboard,
+  downloadReportImage,
+  generateReportImageBlob,
+  shareReportImage,
+} from '@/utils/reportImageGenerator'
 import { attachmentRepository } from '@/repositories/attachmentRepository'
 import type { CreateWorkDto } from '@/repositories/workRepository'
-import type { DailyReport, Work, WorkStatus } from '@/types'
-import { WORK_STATUSES } from '@/types'
+import type { DailyReport, ReportImageTheme, Work, WorkStatus } from '@/types'
+import { REPORT_IMAGE_THEMES, WORK_STATUSES } from '@/types'
 import BaseButton from '@/components/ui/BaseButton.vue'
 import BaseModal from '@/components/ui/BaseModal.vue'
 import WorkForm from '@/components/work/WorkForm.vue'
@@ -49,6 +59,24 @@ const mobilePane = ref<'board' | 'report'>('board')
 const reportTab = ref<'text' | 'image'>('text')
 const isHistoryOpen = ref(false)
 const saveSuccess = ref(false)
+
+const IMAGE_THEME_STORAGE_KEY = 'dailylog_report_image_theme'
+const savedTheme =
+  typeof localStorage !== 'undefined' ? localStorage.getItem(IMAGE_THEME_STORAGE_KEY) : null
+const selectedImageTheme = ref<ReportImageTheme>(
+  savedTheme === 'clean-corporate' || savedTheme === 'clean-colorful' || savedTheme === 'pearl-glass'
+    ? savedTheme
+    : 'pearl-glass',
+)
+
+watch(selectedImageTheme, (theme) => {
+  if (typeof localStorage !== 'undefined') {
+    localStorage.setItem(IMAGE_THEME_STORAGE_KEY, theme)
+  }
+})
+
+const captureTargetRef = ref<HTMLElement | null>(null)
+const isGeneratingImage = ref(false)
 
 // Toast
 const toastMessage = ref<string | null>(null)
@@ -206,11 +234,30 @@ const worksWithAttachments = computed(() => {
   return dateWorks.value.filter((w) => (attachmentsByWorkId.value[w.id]?.length || 0) > 0)
 })
 
-// Lightbox modal for thumbnail preview & full-size image card modal
+// Lightbox modal for thumbnail preview & full-size PNG image card modal
 const previewImageModalOpen = ref(false)
 const previewImageUrl = ref<string | null>(null)
 const previewImageTitle = ref('')
 const fullCardModalOpen = ref(false)
+const fullCardImageUrl = ref<string | null>(null)
+const fullCardImageBlob = ref<Blob | null>(null)
+const isLoadingFullCard = ref(false)
+const fullCardError = ref<string | null>(null)
+
+function revokeFullCardImage() {
+  if (fullCardImageUrl.value) {
+    URL.revokeObjectURL(fullCardImageUrl.value)
+    fullCardImageUrl.value = null
+  }
+  fullCardImageBlob.value = null
+  fullCardError.value = null
+}
+
+watch(fullCardModalOpen, (isOpen) => {
+  if (!isOpen) {
+    revokeFullCardImage()
+  }
+})
 
 function openThumbnailPreview(work: Work, url: string) {
   previewImageTitle.value = `${work.designType || 'R'}-${work.rNumber} • ${work.customer}`
@@ -227,7 +274,11 @@ function revokeAttachmentUrls() {
   attachmentsByWorkId.value = {}
 }
 
+let attachmentLoadSeq = 0
+let isComponentUnmounted = false
+
 async function loadAttachments() {
+  const seq = ++attachmentLoadSeq
   const visibleIds = new Set<string>([
     ...workStore.filteredWorks.map((w) => w.id),
     ...dateWorks.value.map((w) => w.id),
@@ -238,6 +289,8 @@ async function loadAttachments() {
   if (workIds.length === 0) return
 
   const grouped = await attachmentRepository.getAllByWorkIds(workIds)
+  if (seq !== attachmentLoadSeq || isComponentUnmounted) return
+
   const nextMap: Record<string, string[]> = {}
   for (const [workId, items] of Object.entries(grouped)) {
     nextMap[workId] = items.map((item) => URL.createObjectURL(item.blob))
@@ -259,11 +312,13 @@ onMounted(async () => {
     profileStore.fetchProfile(),
     reportStore.fetchSavedReports(),
   ])
-  await loadAttachments()
 })
 
 onUnmounted(() => {
+  isComponentUnmounted = true
+  attachmentLoadSeq++
   revokeAttachmentUrls()
+  revokeFullCardImage()
 })
 
 // CRUD & Status handlers
@@ -272,12 +327,14 @@ function openAddModal(status: WorkStatus = 'PROGRESS') {
   isAddModalOpen.value = true
 }
 
-async function handleCreateWork(dto: CreateWorkDto, files: File[]) {
+async function handleCreateWork(dto: CreateWorkDto, files: File[], addMore = false) {
   const created = await workStore.addWork(dto)
   if (files.length > 0 && created) {
     await attachmentRepository.addFiles(created.id, files)
   }
-  isAddModalOpen.value = false
+  if (!addMore) {
+    isAddModalOpen.value = false
+  }
   await loadAttachments()
   showToast(`Pekerjaan ${dto.designType || 'R'}-${dto.rNumber} berhasil ditambahkan.`)
 }
@@ -325,6 +382,96 @@ async function copyFromHistory(report: DailyReport) {
   if (ok) {
     showToast(`Laporan tanggal ${report.reportDate} berhasil disalin!`)
   }
+}
+
+async function getActiveReportPngBlob(): Promise<Blob> {
+  if (fullCardModalOpen.value && fullCardImageBlob.value) {
+    return fullCardImageBlob.value
+  }
+  if (!captureTargetRef.value) {
+    throw new Error('Elemen kartu laporan belum siap.')
+  }
+  return await generateReportImageBlob(captureTargetRef.value)
+}
+
+async function openFullCardPreview() {
+  fullCardModalOpen.value = true
+  revokeFullCardImage()
+  if (!captureTargetRef.value) return
+
+  isLoadingFullCard.value = true
+  try {
+    const blob = await generateReportImageBlob(captureTargetRef.value)
+    if (!fullCardModalOpen.value) return
+    fullCardImageBlob.value = blob
+    fullCardImageUrl.value = URL.createObjectURL(blob)
+  } catch (err) {
+    fullCardError.value =
+      err instanceof Error ? err.message : 'Gagal membuat preview gambar PNG.'
+  } finally {
+    isLoadingFullCard.value = false
+  }
+}
+
+async function handleCopyImage() {
+  if (isGeneratingImage.value || isLoadingFullCard.value) return
+  isGeneratingImage.value = true
+  try {
+    const blob = await getActiveReportPngBlob()
+    const copied = await copyReportImageToClipboard(blob)
+    if (copied) {
+      showToast('Gambar disalin ke clipboard! Tinggal Ctrl+V di WhatsApp.')
+    } else {
+      showToast('Browser tidak mendukung salin gambar otomatis. Gunakan klik kanan → Copy Image.')
+    }
+  } catch (err) {
+    showToast(err instanceof Error ? err.message : 'Gagal menyalin gambar PNG.')
+  } finally {
+    isGeneratingImage.value = false
+  }
+}
+
+async function handleDownloadPng() {
+  if (isGeneratingImage.value || isLoadingFullCard.value) return
+  isGeneratingImage.value = true
+  try {
+    const blob = await getActiveReportPngBlob()
+    const filename = buildReportImageFilename(activeReportDate.value)
+    downloadReportImage(blob, filename)
+    showToast(`Gambar ${filename} berhasil diunduh!`)
+  } catch (err) {
+    showToast(err instanceof Error ? err.message : 'Gagal membuat gambar PNG.')
+  } finally {
+    isGeneratingImage.value = false
+  }
+}
+
+async function handleShareWhatsAppImage() {
+  if (isGeneratingImage.value || isLoadingFullCard.value) return
+  isGeneratingImage.value = true
+  try {
+    const blob = await getActiveReportPngBlob()
+    const filename = buildReportImageFilename(activeReportDate.value)
+    const result = await shareReportImage(
+      blob,
+      filename,
+      `Rekap Laporan ${activeReportDate.value} — DailyLog`,
+    )
+    if (result === 'shared') {
+      showToast('Gambar laporan berhasil dibagikan!')
+    } else if (result === 'fallback-downloaded') {
+      showToast('PNG diunduh — silakan kirim gambar ke grup WhatsApp.')
+    }
+  } catch (err) {
+    showToast(err instanceof Error ? err.message : 'Gagal membagikan gambar laporan.')
+  } finally {
+    isGeneratingImage.value = false
+  }
+}
+
+async function handleRefreshImagePreview() {
+  await loadAttachments()
+  showToast('Preview kartu gambar diperbarui.')
 }
 </script>
 
@@ -758,16 +905,52 @@ async function copyFromHistory(report: DailyReport) {
             </div>
           </div>
 
-          <!-- Tab 2: Kartu Gambar (Pearl Glass) -->
+          <!-- Tab 2: Kartu Gambar -->
           <div v-else class="p-3 sm:p-4 space-y-3">
-            <div class="flex items-center justify-between gap-2">
-              <p class="text-xs text-ink-secondary">Preview Gambar Rekap</p>
-              <BaseButton size="sm" variant="secondary" @click="fullCardModalOpen = true">
-                <Maximize2 class="size-3.5" />
-                <span>Ukuran Penuh</span>
-              </BaseButton>
+            <!-- Template Theme Selector -->
+            <div class="space-y-1.5">
+              <div class="flex items-center justify-between">
+                <span class="text-[11px] font-semibold text-ink-secondary">Pilih Tema Kartu</span>
+                <button
+                  type="button"
+                  title="Perbarui preview gambar"
+                  class="inline-flex items-center gap-1 rounded-[6px] px-2 py-0.5 text-[11px] font-medium text-muted hover:bg-panel-elevated hover:text-ink transition-colors cursor-pointer"
+                  @click="handleRefreshImagePreview"
+                >
+                  <RefreshCw class="size-3" />
+                  <span>Perbarui</span>
+                </button>
+              </div>
+              <div class="grid grid-cols-3 gap-1.5">
+                <button
+                  v-for="themeItem in REPORT_IMAGE_THEMES"
+                  :key="themeItem.id"
+                  type="button"
+                  :title="themeItem.desc"
+                  class="flex flex-col items-start gap-1 rounded-[8px] border p-2 text-left transition-all cursor-pointer"
+                  :class="
+                    selectedImageTheme === themeItem.id
+                      ? 'border-primary bg-primary-light/60 text-primary shadow-2xs'
+                      : 'border-line bg-panel/80 text-ink-secondary hover:border-line-strong hover:text-ink'
+                  "
+                  @click="selectedImageTheme = themeItem.id"
+                >
+                  <span class="flex items-center gap-1">
+                    <span
+                      v-for="(swatch, idx) in themeItem.swatches"
+                      :key="idx"
+                      class="size-2.5 rounded-full border border-black/10"
+                      :style="{ backgroundColor: swatch }"
+                    />
+                  </span>
+                  <span class="text-[11px] font-semibold leading-tight truncate w-full">
+                    {{ themeItem.label }}
+                  </span>
+                </button>
+              </div>
             </div>
 
+            <!-- Live Scaled Preview -->
             <div class="overflow-x-auto rounded-[10px] border border-line bg-[#F4F6FA] p-2">
               <div class="report-preview-scale origin-top-left">
                 <ReportImageTemplate
@@ -776,9 +959,45 @@ async function copyFromHistory(report: DailyReport) {
                   :profile="profileStore.profile"
                   :works="dateWorks"
                   :attachments-by-work-id="attachmentsByWorkId"
+                  :theme="selectedImageTheme"
                 />
               </div>
             </div>
+
+            <!-- Image Actions: Download PNG, Share WhatsApp, Ukuran Penuh -->
+            <div class="grid grid-cols-2 gap-2">
+              <BaseButton
+                size="sm"
+                variant="secondary"
+                class="w-full justify-center"
+                :disabled="isGeneratingImage"
+                @click="handleDownloadPng"
+              >
+                <Download class="size-3.5" />
+                <span>{{ isGeneratingImage ? 'Memproses...' : 'Download PNG' }}</span>
+              </BaseButton>
+
+              <BaseButton
+                size="sm"
+                variant="primary"
+                class="w-full justify-center"
+                :disabled="isGeneratingImage"
+                @click="handleShareWhatsAppImage"
+              >
+                <Share2 class="size-3.5" />
+                <span>{{ isGeneratingImage ? 'Memproses...' : 'Share WhatsApp' }}</span>
+              </BaseButton>
+            </div>
+
+            <BaseButton
+              size="sm"
+              variant="ghost"
+              class="w-full justify-center border border-line"
+              @click="openFullCardPreview"
+            >
+              <Maximize2 class="size-3.5" />
+              <span>Preview Ukuran Penuh (PNG)</span>
+            </BaseButton>
           </div>
         </div>
       </div>
@@ -792,6 +1011,7 @@ async function copyFromHistory(report: DailyReport) {
           workDate: activeReportDate,
         }"
         submit-label="Simpan Pekerjaan"
+        allow-save-and-add-more
         @submit="handleCreateWork"
         @cancel="isAddModalOpen = false"
       />
@@ -817,29 +1037,98 @@ async function copyFromHistory(report: DailyReport) {
       </template>
     </BaseModal>
 
-    <!-- Modal Kartu Gambar Ukuran Penuh -->
+    <!-- Modal Kartu Gambar Ukuran Penuh (Auto-generate PNG) -->
     <BaseModal
       v-model="fullCardModalOpen"
-      title="Preview Gambar Laporan"
+      title="Preview Gambar Laporan (PNG)"
       max-width-class="max-w-[880px]"
     >
-      <div class="overflow-x-auto py-2">
-        <div class="mx-auto w-fit">
-          <ReportImageTemplate
-            :report-date="activeReportDate"
-            :time-slot="timeSlot"
-            :profile="profileStore.profile"
-            :works="dateWorks"
-            :attachments-by-work-id="attachmentsByWorkId"
-          />
+      <div class="space-y-3 py-1">
+        <!-- Loading State -->
+        <div
+          v-if="isLoadingFullCard"
+          class="flex flex-col items-center justify-center gap-2 rounded-[10px] border border-line bg-panel-elevated/50 py-16 text-xs text-ink-secondary"
+        >
+          <RefreshCw class="size-5 animate-spin text-primary" />
+          <span>Menyiapkan gambar PNG...</span>
+        </div>
+
+        <!-- Error State -->
+        <div
+          v-else-if="fullCardError"
+          class="flex flex-col items-center justify-center gap-3 rounded-[10px] border border-[var(--danger)]/30 bg-[var(--danger-soft)] p-6 text-center text-xs text-[var(--danger)]"
+        >
+          <span>{{ fullCardError }}</span>
+          <BaseButton size="sm" variant="secondary" @click="openFullCardPreview">
+            <RefreshCw class="size-3.5" />
+            <span>Coba Lagi</span>
+          </BaseButton>
+        </div>
+
+        <!-- Generated PNG Image -->
+        <div v-else-if="fullCardImageUrl" class="space-y-2">
+          <div class="overflow-x-auto rounded-[10px] border border-line bg-panel-elevated/40 p-2">
+            <img
+              :src="fullCardImageUrl"
+              :alt="`Rekap Laporan ${activeReportDate}`"
+              class="mx-auto block w-[800px] max-w-full rounded-[12px] shadow-sm"
+            />
+          </div>
+          <p class="text-center text-[11px] text-muted">
+            Klik kanan gambar → <strong>Copy Image</strong>, atau klik <strong>Copy Gambar</strong> di bawah untuk langsung paste ke WhatsApp.
+          </p>
         </div>
       </div>
+
       <template #footer>
-        <BaseButton variant="secondary" size="sm" @click="fullCardModalOpen = false">
-          Tutup
-        </BaseButton>
+        <div class="flex flex-wrap items-center justify-end gap-2 w-full">
+          <BaseButton
+            variant="secondary"
+            size="sm"
+            :disabled="isGeneratingImage || isLoadingFullCard || !fullCardImageBlob"
+            @click="handleCopyImage"
+          >
+            <Copy class="size-3.5" />
+            <span>Copy Gambar</span>
+          </BaseButton>
+          <BaseButton
+            variant="secondary"
+            size="sm"
+            :disabled="isGeneratingImage || isLoadingFullCard || !fullCardImageBlob"
+            @click="handleDownloadPng"
+          >
+            <Download class="size-3.5" />
+            <span>{{ isGeneratingImage ? 'Memproses...' : 'Download PNG' }}</span>
+          </BaseButton>
+          <BaseButton
+            variant="primary"
+            size="sm"
+            :disabled="isGeneratingImage || isLoadingFullCard || !fullCardImageBlob"
+            @click="handleShareWhatsAppImage"
+          >
+            <Share2 class="size-3.5" />
+            <span>{{ isGeneratingImage ? 'Memproses...' : 'Share WhatsApp' }}</span>
+          </BaseButton>
+          <BaseButton variant="ghost" size="sm" @click="fullCardModalOpen = false">
+            Tutup
+          </BaseButton>
+        </div>
       </template>
     </BaseModal>
+
+    <!-- Hidden 1:1 Capture Target (tanpa CSS zoom agar hasil PNG tajam & proporsional) -->
+    <div class="fixed -left-[9999px] top-0 pointer-events-none" aria-hidden="true">
+      <div ref="captureTargetRef">
+        <ReportImageTemplate
+          :report-date="activeReportDate"
+          :time-slot="timeSlot"
+          :profile="profileStore.profile"
+          :works="dateWorks"
+          :attachments-by-work-id="attachmentsByWorkId"
+          :theme="selectedImageTheme"
+        />
+      </div>
+    </div>
   </div>
 </template>
 

@@ -2,20 +2,31 @@
 import { computed } from 'vue'
 import { format, parseISO } from 'date-fns'
 import { id as idLocale } from 'date-fns/locale'
-import type { Profile, Work, WorkStatus } from '@/types'
+import type { Profile, ReportImageTheme, Work, WorkStatus } from '@/types'
 import {
   capitalizeIfAllLowercase,
   toTitleCase,
   toTitleCaseIfAllLowercase,
 } from '@/utils/textFormatter'
+import ReportThemeDecor from '@/components/report/ReportThemeDecor.vue'
+import CorporateTemplateBody from '@/components/report/themes/CorporateTemplateBody.vue'
+import ColorfulTemplateBody from '@/components/report/themes/ColorfulTemplateBody.vue'
+import '@/assets/report-themes.css'
 
-const props = defineProps<{
-  reportDate: string
-  timeSlot?: { start: string; end: string }
-  profile: Profile
-  works: Work[]
-  attachmentsByWorkId: Record<string, string[]>
-}>()
+const props = withDefaults(
+  defineProps<{
+    reportDate: string
+    timeSlot?: { start: string; end: string }
+    profile: Profile
+    works: Work[]
+    attachmentsByWorkId: Record<string, string[]>
+    theme?: ReportImageTheme
+  }>(),
+  {
+    timeSlot: undefined,
+    theme: 'pearl-glass',
+  },
+)
 
 interface StatusToken {
   c: string
@@ -90,17 +101,42 @@ function getDisplayDescription(desc: string): string {
 </script>
 
 <template>
-  <div class="pearl-card">
-    <span class="rotary" aria-hidden="true"></span>
-    <span class="crop tl" aria-hidden="true"></span>
-    <span class="crop tr" aria-hidden="true"></span>
-    <span class="crop bl" aria-hidden="true"></span>
-    <span class="crop br" aria-hidden="true"></span>
+  <div class="report-card" :class="`theme-${theme}`">
+    <ReportThemeDecor :theme="theme" />
 
-    <!-- Horizontal Compact Header -->
-    <header class="head">
+    <!-- Clean Korporat Layout -->
+    <CorporateTemplateBody
+      v-if="theme === 'clean-corporate'"
+      :formatted-date="formattedDate"
+      :formatted-time-slot="formattedTimeSlot"
+      :profile="profile"
+      :profile-initials="profileInitials"
+      :works="sortedWorks"
+      :selesai-count="selesaiCount"
+      :progress-count="progressCount"
+      :completion-rate="completionRate"
+      :attachments-by-work-id="attachmentsByWorkId"
+    />
+
+    <!-- Clean Colorful Layout -->
+    <ColorfulTemplateBody
+      v-else-if="theme === 'clean-colorful'"
+      :formatted-date="formattedDate"
+      :formatted-time-slot="formattedTimeSlot"
+      :profile="profile"
+      :profile-initials="profileInitials"
+      :works="sortedWorks"
+      :selesai-count="selesaiCount"
+      :progress-count="progressCount"
+      :completion-rate="completionRate"
+      :attachments-by-work-id="attachmentsByWorkId"
+    />
+
+    <!-- Pearl Glass Layout (Default) -->
+    <template v-else>
+      <!-- Horizontal Compact Header -->
+      <header class="head">
       <div class="head-title">
-        <!-- <span class="eyebrow">DailyLog Editorial Report</span> -->
         <h1>Rekap Laporan Harian</h1>
       </div>
 
@@ -223,22 +259,23 @@ function getDisplayDescription(desc: string): string {
     </div>
 
     <!-- Footer -->
-    <footer class="foot">
-      <span>Generated with <b>DailyLog</b></span>
-      <span class="cmyk" aria-hidden="true">
-        <i style="background: #6fc9dc"></i>
-        <i style="background: #ee7b9b"></i>
-        <i style="background: #f2c94c"></i>
-        <i style="background: #1f2a44"></i>
-      </span>
-    </footer>
+      <footer class="foot">
+        <span>Generated with <b>DailyLog</b></span>
+        <span class="cmyk" aria-hidden="true">
+          <i style="background: #6fc9dc"></i>
+          <i style="background: #ee7b9b"></i>
+          <i style="background: #f2c94c"></i>
+          <i style="background: #1f2a44"></i>
+        </span>
+      </footer>
+    </template>
   </div>
 </template>
 
 <style scoped>
-.pearl-card {
-  --ink: #1f2a44;
-  --muted: #5a6580;
+.report-card {
+  --ink: var(--report-ink);
+  --muted: var(--report-muted);
   position: relative;
   width: 800px;
   flex-shrink: 0;
@@ -254,84 +291,33 @@ function getDisplayDescription(desc: string): string {
   font-family:
     'Plus Jakarta Sans Variable', 'Plus Jakarta Sans', system-ui, -apple-system, 'Segoe UI',
     sans-serif;
-  background:
-    radial-gradient(560px 380px at 0% 0%, rgba(154, 219, 232, 0.85), transparent 70%),
-    radial-gradient(480px 420px at 100% 25%, rgba(205, 189, 244, 0.75), transparent 70%),
-    radial-gradient(520px 380px at 0% 100%, rgba(255, 214, 196, 0.8), transparent 70%),
-    radial-gradient(420px 300px at 100% 100%, rgba(196, 236, 222, 0.65), transparent 70%),
-    #f4f6fa;
-  box-shadow: 0 20px 44px rgba(31, 42, 68, 0.16);
+  background: var(--report-bg);
+  border: var(--report-border);
+  box-shadow: var(--report-shadow);
 }
 
-/* Textile twill micro-texture */
-.pearl-card::before {
+/* Textile twill micro-texture (active when --report-texture-opacity > 0) */
+.report-card::before {
   content: '';
   position: absolute;
   inset: 0;
   pointer-events: none;
-  opacity: 0.85;
+  opacity: var(--report-texture-opacity);
   background:
     repeating-linear-gradient(45deg, rgba(31, 42, 68, 0.022) 0 2px, transparent 2px 6px),
     repeating-linear-gradient(-45deg, rgba(31, 42, 68, 0.018) 0 2px, transparent 2px 6px);
 }
 
-/* Rotary cylinder concentric accent */
-.rotary {
-  position: absolute;
-  right: -115px;
-  top: -115px;
-  width: 320px;
-  height: 320px;
-  border-radius: 50%;
-  pointer-events: none;
-  background: repeating-radial-gradient(
-    circle,
-    rgba(91, 91, 214, 0.12) 0 1.5px,
-    transparent 1.5px 14px
-  );
-}
-
-/* Digital printing crop marks */
-.crop {
-  position: absolute;
-  width: 16px;
-  height: 16px;
-  border: 0 solid rgba(31, 42, 68, 0.32);
-  pointer-events: none;
-}
-.crop.tl {
-  left: 14px;
-  top: 14px;
-  border-width: 1.5px 0 0 1.5px;
-}
-.crop.tr {
-  right: 14px;
-  top: 14px;
-  border-width: 1.5px 1.5px 0 0;
-}
-.crop.bl {
-  left: 14px;
-  bottom: 14px;
-  border-width: 0 0 1.5px 1.5px;
-}
-.crop.br {
-  right: 14px;
-  bottom: 14px;
-  border-width: 0 1.5px 1.5px 0;
-}
-
-.pearl-card > *:not(.rotary):not(.crop) {
+.report-card > *:not(.decor-layer) {
   position: relative;
   z-index: 1;
 }
 
 .glass {
-  background: rgba(255, 255, 255, 0.62);
-  border: 1px solid rgba(255, 255, 255, 0.92);
+  background: var(--report-surface-bg);
+  border: var(--report-surface-border);
   border-radius: 18px;
-  box-shadow:
-    0 8px 24px rgba(31, 42, 68, 0.08),
-    inset 0 1px 0 rgba(255, 255, 255, 0.95);
+  box-shadow: var(--report-surface-shadow);
 }
 
 /* Header */
@@ -346,13 +332,6 @@ function getDisplayDescription(desc: string): string {
   display: flex;
   flex-direction: column;
   gap: 3px;
-}
-.eyebrow {
-  font-size: 11px;
-  font-weight: 800;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: #5b5bd6;
 }
 .head h1 {
   margin: 0;
@@ -383,9 +362,9 @@ function getDisplayDescription(desc: string): string {
   font-weight: 700;
   padding: 7px 13px;
   border-radius: 999px;
-  background: rgba(91, 91, 214, 0.13);
-  border: 1px solid rgba(91, 91, 214, 0.25);
-  color: #3a3aa8;
+  background: var(--report-timepill-bg);
+  border: 1px solid var(--report-timepill-border);
+  color: var(--report-timepill-fg);
 }
 .timepill svg {
   width: 14px;
@@ -418,9 +397,7 @@ function getDisplayDescription(desc: string): string {
   font-weight: 800;
   font-size: 17px;
   color: #fff;
-  background:
-    repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.16) 0 3px, transparent 3px 7px),
-    linear-gradient(135deg, #6fc9dc, #8f7fe0);
+  background: var(--report-avatar-bg);
   box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.85);
 }
 .pinfo {
@@ -708,7 +685,7 @@ function getDisplayDescription(desc: string): string {
   color: var(--muted);
 }
 .foot b {
-  color: #3a3aa8;
+  color: var(--report-brand-fg);
   font-weight: 800;
   letter-spacing: -0.01em;
 }

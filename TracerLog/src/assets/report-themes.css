@@ -1,0 +1,76 @@
+/* Theme tokens for ReportImageTemplate */
+
+.report-card {
+  /* Default: Pearl Glass */
+  --report-ink: #1f2a44;
+  --report-muted: #5a6580;
+  --report-bg:
+    radial-gradient(560px 380px at 0% 0%, rgba(154, 219, 232, 0.85), transparent 70%),
+    radial-gradient(480px 420px at 100% 25%, rgba(205, 189, 244, 0.75), transparent 70%),
+    radial-gradient(520px 380px at 0% 100%, rgba(255, 214, 196, 0.8), transparent 70%),
+    radial-gradient(420px 300px at 100% 100%, rgba(196, 236, 222, 0.65), transparent 70%),
+    #f4f6fa;
+  --report-border: none;
+  --report-shadow: 0 20px 44px rgba(31, 42, 68, 0.16);
+  --report-texture-opacity: 0.85;
+
+  --report-surface-bg: rgba(255, 255, 255, 0.62);
+  --report-surface-border: 1px solid rgba(255, 255, 255, 0.92);
+  --report-surface-shadow:
+    0 8px 24px rgba(31, 42, 68, 0.08),
+    inset 0 1px 0 rgba(255, 255, 255, 0.95);
+
+  --report-timepill-bg: rgba(91, 91, 214, 0.13);
+  --report-timepill-border: rgba(91, 91, 214, 0.25);
+  --report-timepill-fg: #3a3aa8;
+
+  --report-avatar-bg:
+    repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.16) 0 3px, transparent 3px 7px),
+    linear-gradient(135deg, #6fc9dc, #8f7fe0);
+  --report-brand-fg: #3a3aa8;
+}
+
+/* Theme 2: Clean Korporat */
+.report-card.theme-clean-corporate {
+  --report-ink: #0f172a;
+  --report-muted: #475569;
+  --report-bg: #f8fafc;
+  --report-border: 1px solid #e2e8f0;
+  --report-shadow: 0 18px 40px rgba(15, 23, 42, 0.1);
+  --report-texture-opacity: 0;
+
+  --report-surface-bg: #ffffff;
+  --report-surface-border: 1px solid #e2e8f0;
+  --report-surface-shadow: 0 4px 16px rgba(15, 23, 42, 0.05);
+
+  --report-timepill-bg: rgba(37, 99, 235, 0.1);
+  --report-timepill-border: rgba(37, 99, 235, 0.24);
+  --report-timepill-fg: #1d4ed8;
+
+  --report-avatar-bg: linear-gradient(135deg, #1e3a8a, #2563eb);
+  --report-brand-fg: #1d4ed8;
+}
+
+/* Theme 3: Clean Colorful */
+.report-card.theme-clean-colorful {
+  --report-ink: #1e293b;
+  --report-muted: #475569;
+  --report-bg:
+    radial-gradient(460px 320px at 8% 4%, rgba(56, 189, 248, 0.14), transparent 70%),
+    radial-gradient(440px 320px at 95% 92%, rgba(251, 113, 133, 0.14), transparent 70%),
+    #fffdf9;
+  --report-border: 1px solid rgba(15, 23, 42, 0.08);
+  --report-shadow: 0 18px 42px rgba(30, 41, 59, 0.12);
+  --report-texture-opacity: 0;
+
+  --report-surface-bg: rgba(255, 255, 255, 0.9);
+  --report-surface-border: 1px solid rgba(15, 23, 42, 0.08);
+  --report-surface-shadow: 0 6px 20px rgba(30, 41, 59, 0.06);
+
+  --report-timepill-bg: rgba(139, 92, 246, 0.12);
+  --report-timepill-border: rgba(139, 92, 246, 0.25);
+  --report-timepill-fg: #6d28d9;
+
+  --report-avatar-bg: linear-gradient(135deg, #fb7185, #8b5cf6);
+  --report-brand-fg: #7c3aed;
+}

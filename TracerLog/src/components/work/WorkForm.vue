@@ -1,7 +1,8 @@
 <script setup lang="ts">
-import { ref, reactive, watch } from 'vue'
+import { ref, reactive, computed, watch, nextTick, onUnmounted } from 'vue'
 import { format } from 'date-fns'
 import { ImagePlus, X, AlertCircle } from '@lucide/vue'
+import { useWorkStore } from '@/stores/workStore'
 import type { DesignType, Work, WorkStatus } from '@/types'
 import { DESIGN_TYPES, WORK_STATUSES } from '@/types'
 import type { CreateWorkDto } from '@/repositories/workRepository'
@@ -19,18 +20,25 @@ const props = withDefaults(
     initialData?: Partial<Work>
     submitLabel?: string
     isSubmitting?: boolean
+    allowSaveAndAddMore?: boolean
   }>(),
   {
     initialData: undefined,
     submitLabel: 'Simpan Pekerjaan',
     isSubmitting: false,
+    allowSaveAndAddMore: false,
   },
 )
 
 const emit = defineEmits<{
-  (e: 'submit', data: CreateWorkDto, files: File[]): void
+  (e: 'submit', data: CreateWorkDto, files: File[], addMore?: boolean): void
   (e: 'cancel'): void
 }>()
+
+const workStore = useWorkStore()
+const formRef = ref<HTMLFormElement | null>(null)
+const showCustomerHistory = ref(false)
+const showDescHistory = ref(false)
 
 const form = reactive<{
   designType: DesignType
@@ -56,11 +64,74 @@ const errors = reactive<{
   workDate?: string
 }>({})
 
+// History suggestions from recent works (most recent first, case-insensitive deduplicated)
+const sortedRecentWorks = computed(() => {
+  return [...workStore.works].sort(
+    (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),
+  )
+})
+
+function buildRecentUniqueList(extractor: (w: Work) => string, limit: number): string[] {
+  const seen = new Set<string>()
+  const result: string[] = []
+  for (const w of sortedRecentWorks.value) {
+    const val = extractor(w).trim()
+    if (!val) continue
+    const key = val.toLowerCase()
+    if (seen.has(key)) continue
+    seen.add(key)
+    result.push(val)
+    if (result.length >= limit) break
+  }
+  return result
+}
+
+const customerHistory = computed(() => buildRecentUniqueList((w) => w.customer, 12))
+const descriptionHistory = computed(() => buildRecentUniqueList((w) => w.description || '', 10))
+
+const filteredCustomerHistory = computed(() => {
+  const q = form.customer.trim().toLowerCase()
+  if (!q) return customerHistory.value
+  return customerHistory.value.filter(
+    (c) => c.toLowerCase().includes(q) && c.toLowerCase() !== q,
+  )
+})
+
+const filteredDescriptionHistory = computed(() => {
+  const q = form.description.trim().toLowerCase()
+  if (!q) return descriptionHistory.value
+  return descriptionHistory.value.filter(
+    (d) => d.toLowerCase().includes(q) && d.toLowerCase() !== q,
+  )
+})
+
+function selectCustomerHistory(cust: string) {
+  form.customer = cust
+  showCustomerHistory.value = false
+}
+
+function selectDescHistory(desc: string) {
+  form.description = desc
+  showDescHistory.value = false
+}
+
+function handleWrapperFocusOut(e: FocusEvent, target: 'customer' | 'description') {
+  const wrapper = e.currentTarget as HTMLElement | null
+  const nextFocused = e.relatedTarget as Node | null
+  if (wrapper && nextFocused && wrapper.contains(nextFocused)) return
+  if (target === 'customer') showCustomerHistory.value = false
+  else showDescHistory.value = false
+}
+
 // Image attachment state
 const selectedFiles = ref<File[]>([])
 const filePreviews = ref<string[]>([])
 const imageError = ref<string | null>(null)
 const fileInput = ref<HTMLInputElement | null>(null)
+
+onUnmounted(() => {
+  clearFiles()
+})
 
 function initForm() {
   if (props.initialData) {
@@ -160,7 +231,7 @@ function validate(): boolean {
   return valid
 }
 
-function handleSubmit() {
+function handleSubmit(addMore = false) {
   if (!validate()) return
 
   emit(
@@ -175,12 +246,26 @@ function handleSubmit() {
       notes: form.notes.trim(),
     },
     [...selectedFiles.value],
+    addMore,
   )
+
+  if (addMore) {
+    form.rNumber = ''
+    form.customer = ''
+    form.description = ''
+    form.notes = ''
+    errors.rNumber = undefined
+    errors.customer = undefined
+    clearFiles()
+    nextTick(() => {
+      formRef.value?.querySelector<HTMLInputElement>('input[type="text"]')?.focus()
+    })
+  }
 }
 </script>
 
 <template>
-  <form class="space-y-4" @submit.prevent="handleSubmit">
+  <form ref="formRef" class="space-y-4" @submit.prevent="handleSubmit(false)">
     <!-- Radio Group Horizontal Kategori Design -->
     <div class="space-y-1.5">
       <label class="block text-xs font-medium text-ink-secondary">
@@ -212,13 +297,38 @@ function handleSubmit() {
         required
       />
 
-      <BaseInput
-        v-model="form.customer"
-        label="Nama Pelanggan (Customer)"
-        placeholder="Contoh: GIS"
-        :error="errors.customer"
-        required
-      />
+      <div
+        class="relative"
+        @focusin="showCustomerHistory = true"
+        @click="showCustomerHistory = true"
+        @focusout="handleWrapperFocusOut($event, 'customer')"
+        @keydown.escape="showCustomerHistory = false"
+      >
+        <BaseInput
+          v-model="form.customer"
+          label="Nama Pelanggan (Customer)"
+          placeholder="Contoh: GIS"
+          :error="errors.customer"
+          required
+        />
+        <div
+          v-if="showCustomerHistory && filteredCustomerHistory.length > 0"
+          class="absolute left-0 right-0 top-full z-20 mt-1 max-h-44 overflow-y-auto rounded-[8px] border border-line bg-panel p-1 shadow-lg"
+        >
+          <p class="px-2 py-1 text-[10px] font-semibold uppercase tracking-wider text-muted">
+            Riwayat Customer
+          </p>
+          <button
+            v-for="cust in filteredCustomerHistory"
+            :key="cust"
+            type="button"
+            class="flex w-full items-center rounded-[6px] px-2.5 py-1.5 text-left text-xs font-medium text-ink hover:bg-primary-light hover:text-primary transition-colors cursor-pointer"
+            @mousedown.prevent="selectCustomerHistory(cust)"
+          >
+            <span class="truncate">{{ cust }}</span>
+          </button>
+        </div>
+      </div>
     </div>
 
     <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -238,13 +348,38 @@ function handleSubmit() {
       />
     </div>
 
-    <BaseTextarea
-      v-model="form.description"
-      label="Keterangan Pekerjaan (Opsional)"
-      placeholder="Contoh: Mengerjakan Produksi Rotary, lanjut design baru..."
-      hint="Muncul di laporan WhatsApp sebelum status (opsional)"
-      :rows="2"
-    />
+    <div
+      class="relative"
+      @focusin="showDescHistory = true"
+      @click="showDescHistory = true"
+      @focusout="handleWrapperFocusOut($event, 'description')"
+      @keydown.escape="showDescHistory = false"
+    >
+      <BaseTextarea
+        v-model="form.description"
+        label="Keterangan Pekerjaan (Opsional)"
+        placeholder="Contoh: Mengerjakan Produksi Rotary, lanjut design baru..."
+        hint="Muncul di laporan WhatsApp sebelum status (opsional)"
+        :rows="2"
+      />
+      <div
+        v-if="showDescHistory && filteredDescriptionHistory.length > 0"
+        class="absolute left-0 right-0 top-full z-20 mt-1 max-h-44 overflow-y-auto rounded-[8px] border border-line bg-panel p-1 shadow-lg"
+      >
+        <p class="px-2 py-1 text-[10px] font-semibold uppercase tracking-wider text-muted">
+          Riwayat Keterangan
+        </p>
+        <button
+          v-for="desc in filteredDescriptionHistory"
+          :key="desc"
+          type="button"
+          class="flex w-full items-center rounded-[6px] px-2.5 py-1.5 text-left text-xs text-ink hover:bg-primary-light hover:text-primary transition-colors cursor-pointer"
+          @mousedown.prevent="selectDescHistory(desc)"
+        >
+          <span class="truncate">{{ desc }}</span>
+        </button>
+      </div>
+    </div>
 
     <BaseTextarea
       v-model="form.notes"
@@ -317,9 +452,18 @@ function handleSubmit() {
       </div>
     </div>
 
-    <div class="flex items-center justify-end gap-2 pt-2">
+    <div class="flex flex-wrap items-center justify-end gap-2 pt-2">
       <BaseButton type="button" variant="ghost" @click="emit('cancel')">
         Batal
+      </BaseButton>
+      <BaseButton
+        v-if="allowSaveAndAddMore"
+        type="button"
+        variant="secondary"
+        :disabled="isSubmitting"
+        @click="handleSubmit(true)"
+      >
+        Simpan &amp; Tambah Lagi
       </BaseButton>
       <BaseButton type="submit" variant="primary" :disabled="isSubmitting">
         {{ isSubmitting ? 'Menyimpan...' : submitLabel }}

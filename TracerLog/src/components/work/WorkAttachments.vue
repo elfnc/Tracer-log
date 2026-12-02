@@ -40,15 +40,22 @@ function buildPreviewMap(items: WorkAttachment[]) {
   previewMap.value = next
 }
 
+let loadSeq = 0
+let isUnmounted = false
+
 async function loadAttachments() {
   if (!props.workId) return
+  const seq = ++loadSeq
   isLoading.value = true
   try {
     const items = await attachmentRepository.getByWorkId(props.workId)
+    if (seq !== loadSeq || isUnmounted) return
     attachments.value = items
     buildPreviewMap(items)
   } finally {
-    isLoading.value = false
+    if (seq === loadSeq && !isUnmounted) {
+      isLoading.value = false
+    }
   }
 }
 
@@ -62,6 +69,8 @@ watch(
 )
 
 onUnmounted(() => {
+  isUnmounted = true
+  loadSeq++
   revokeAllUrls()
 })
 

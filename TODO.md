@@ -334,36 +334,36 @@
 
 ### Image Generation
 
-- [ ] Install html-to-image library
-- [ ] Create report image generation utility
-- [ ] Convert report template to PNG
-- [ ] Generate high-resolution image
+- [x] Install html-to-image library
+- [x] Create report image generation utility
+- [x] Convert report template to PNG
+- [x] Generate high-resolution image
 - [x] Implement image preview
-- [ ] Implement download report image
-- [ ] Generate filename based on report date
-- [ ] Handle image generation errors
+- [x] Implement download report image
+- [x] Generate filename based on report date
+- [x] Handle image generation errors
 
 ### WhatsApp Sharing
 
-- [ ] Implement native image sharing via Web Share API
-- [ ] Check file sharing support using navigator.canShare()
-- [ ] Share generated PNG through native share sheet
-- [ ] Add WhatsApp as share destination when available
-- [ ] Allow user to select WhatsApp group manually
-- [ ] Add fallback to download PNG when file sharing is unsupported
+- [x] Implement native image sharing via Web Share API
+- [x] Check file sharing support using navigator.canShare()
+- [x] Share generated PNG through native share sheet
+- [x] Add WhatsApp as share destination when available
+- [x] Allow user to select WhatsApp group manually
+- [x] Add fallback to download PNG when file sharing is unsupported
 - [x] Keep existing Copy Report Text functionality
 - [x] Allow sharing text report separately
 
 ### Daily Report UI Enhancement
 
-- [ ] Add Generate Image button
+- [x] Add Generate Image button
 - [x] Add image preview modal
-- [ ] Add Download Image button
-- [ ] Add Share to WhatsApp button
+- [x] Add Download Image button
+- [x] Add Share to WhatsApp button
 - [x] Add Copy Text button
-- [ ] Add regenerate image action
-- [ ] Show loading state during image generation
-- [ ] Show success/error feedback
+- [x] Add regenerate image action
+- [x] Show loading state during image generation
+- [x] Show success/error feedback
 
 ### Testing
 
@@ -383,13 +383,13 @@
 
 - [x] Image report data matches text report
 - [x] No internal work notes appear in image
-- [ ] Report date matches selected date
-- [ ] Employee profile matches current settings
-- [ ] Total work count matches report data
-- [ ] Work status summary is accurate
-- [ ] No missing or duplicated work entries
-- [ ] Image is readable when viewed in WhatsApp
-- [ ] Text report remains functional independently of image report
+- [x] Report date matches selected date
+- [x] Employee profile matches current settings
+- [x] Total work count matches report data
+- [x] Work status summary is accurate
+- [x] No missing or duplicated work entries
+- [x] Image is readable when viewed in WhatsApp
+- [x] Text report remains functional independently of image report
 
 ---
 

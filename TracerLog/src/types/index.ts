@@ -47,3 +47,31 @@ export interface WorkAttachment {
   size: number
   createdAt: string // ISO
 }
+
+export type ReportImageTheme = 'pearl-glass' | 'clean-corporate' | 'clean-colorful'
+
+export const REPORT_IMAGE_THEMES: {
+  id: ReportImageTheme
+  label: string
+  desc: string
+  swatches: [string, string, string]
+}[] = [
+  {
+    id: 'pearl-glass',
+    label: 'Pearl Glass',
+    desc: 'Pastel lembut & glassmorphism',
+    swatches: ['#9ADBE8', '#CDBDF4', '#5B5BD6'],
+  },
+  {
+    id: 'clean-corporate',
+    label: 'Clean Korporat',
+    desc: 'Rapi dengan shape geometris',
+    swatches: ['#F8FAFC', '#1E3A8A', '#2563EB'],
+  },
+  {
+    id: 'clean-colorful',
+    label: 'Clean Colorful',
+    desc: 'Ceria dengan ornamen background',
+    swatches: ['#FFFDF9', '#FB7185', '#38BDF8'],
+  },
+]
