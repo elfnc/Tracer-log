@@ -21,11 +21,20 @@ export function formatAdminReportDateRange(startDate: string, endDate: string): 
   return `${formatIndoDate(startDate, false)} - ${formatIndoDate(endDate, true)}`
 }
 
+export function formatSppNumber(rawSpp: string, defaultSppPeriod?: string): string {
+  const spp = rawSpp.trim()
+  if (!spp) return ''
+  if (spp.includes('/')) return spp
+  const period = defaultSppPeriod?.trim()
+  return period ? `${spp}/${period}` : spp
+}
+
 export function generateAdminReportText(
   title: string,
   startDate: string,
   endDate: string,
   items: AdminMapItem[],
+  defaultSppPeriod?: string,
 ): string {
   const safeTitle = title.trim() || 'Laporan turun map di engraving'
   const dateLabel = formatAdminReportDateRange(startDate, endDate)
@@ -34,10 +43,16 @@ export function generateAdminReportText(
   const lines = items
     .filter((item) => item.rNumber.trim() || item.sppNumber.trim())
     .map((item) => {
-      const r = item.rNumber.trim()
-      const spp = item.sppNumber.trim()
-      if (r && spp) return `${r} SPP ${spp}`
-      if (r) return r
+      const rawR = item.rNumber.trim()
+      const prefix = item.designType || 'R'
+      const formattedR = rawR
+        ? /^[RSD]-/i.test(rawR)
+          ? rawR
+          : `${prefix}-${rawR}`
+        : ''
+      const spp = formatSppNumber(item.sppNumber, defaultSppPeriod)
+      if (formattedR && spp) return `${formattedR} SPP ${spp}`
+      if (formattedR) return formattedR
       return `SPP ${spp}`
     })
 

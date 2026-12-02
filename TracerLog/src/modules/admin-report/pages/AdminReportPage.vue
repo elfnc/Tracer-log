@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { ref, computed, onMounted } from 'vue'
-import { format } from 'date-fns'
+import { ref, computed, onMounted, watch } from 'vue'
+import { format, parseISO } from 'date-fns'
 import {
   AlertCircle,
   AlertTriangle,
@@ -31,9 +31,30 @@ const draftReportId = ref<string>(crypto.randomUUID())
 const title = ref('Laporan turun map di engraving')
 const startDate = ref(todayStr)
 const endDate = ref(todayStr)
+const sppMonth = ref(format(new Date(), 'MM'))
+const sppYear = ref(format(new Date(), 'yy'))
+const isSppPeriodManual = ref(false)
 const items = ref<AdminMapItem[]>([
-  { id: crypto.randomUUID(), rNumber: '', sppNumber: '', order: 0 },
+  { id: crypto.randomUUID(), designType: 'R', rNumber: '', sppNumber: '', order: 0 },
 ])
+
+function syncSppPeriodFromDate(dateStr: string) {
+  if (!dateStr) return
+  try {
+    const parsed = parseISO(dateStr)
+    if (Number.isNaN(parsed.getTime())) return
+    sppMonth.value = format(parsed, 'MM')
+    sppYear.value = format(parsed, 'yy')
+  } catch {
+    // ignore invalid partial date
+  }
+}
+
+watch([endDate, startDate], ([nextEnd, nextStart]) => {
+  if (!isSppPeriodManual.value) {
+    syncSppPeriodFromDate(nextEnd || nextStart)
+  }
+})
 const attachments = ref<AdminReportAttachment[]>([])
 const isCopied = ref(false)
 const toastMessage = ref<string | null>(null)
@@ -66,13 +87,28 @@ const validation = computed(() =>
   validateAdminReport(title.value, startDate.value, endDate.value, items.value),
 )
 
+const defaultSppPeriod = computed(() => {
+  const m = sppMonth.value.trim()
+  const y = sppYear.value.trim()
+  if (!m || !y) return ''
+  return `${m.padStart(2, '0')}/${y.padStart(2, '0')}`
+})
+
 const generatedText = computed(() =>
-  generateAdminReportText(title.value, startDate.value, endDate.value, items.value),
+  generateAdminReportText(
+    title.value,
+    startDate.value,
+    endDate.value,
+    items.value,
+    defaultSppPeriod.value,
+  ),
 )
 
 function setTodayDates() {
   startDate.value = todayStr
   endDate.value = todayStr
+  isSppPeriodManual.value = false
+  syncSppPeriodFromDate(todayStr)
 }
 
 function resetDraft() {
@@ -80,7 +116,9 @@ function resetDraft() {
   title.value = 'Laporan turun map di engraving'
   startDate.value = todayStr
   endDate.value = todayStr
-  items.value = [{ id: crypto.randomUUID(), rNumber: '', sppNumber: '', order: 0 }]
+  isSppPeriodManual.value = false
+  syncSppPeriodFromDate(todayStr)
+  items.value = [{ id: crypto.randomUUID(), designType: 'R', rNumber: '', sppNumber: '', order: 0 }]
   attachments.value = []
   showToast('Form laporan direset untuk laporan baru.')
 }
@@ -182,7 +220,7 @@ async function handleSharePhotos() {
       <div>
         <h1 class="text-xl font-bold tracking-tight text-ink md:text-2xl">Admin Report</h1>
         <p class="mt-0.5 text-xs text-ink-secondary md:text-sm">
-          Catat daftar map (Nomor R# &amp; SPP), lampirkan foto bukti, dan salin teks laporan WhatsApp
+          Catat daftar map (Nomor Design &amp; SPP), lampirkan foto bukti, dan salin teks laporan WhatsApp
         </p>
       </div>
 
@@ -245,7 +283,10 @@ async function handleSharePhotos() {
         <section class="glass-card rounded-[12px] p-4 sm:p-5">
           <MapItemsEditor
             v-model="items"
+            v-model:spp-month="sppMonth"
+            v-model:spp-year="sppYear"
             :duplicate-r-numbers="validation.duplicateRNumbers"
+            @period-edited="isSppPeriodManual = true"
           />
         </section>
 

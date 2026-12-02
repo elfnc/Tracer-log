@@ -34,7 +34,7 @@ export function validateAdminReport(
   }
 
   if (items.length === 0) {
-    errors.push('Tambahkan minimal 1 item map (Nomor R# & SPP).')
+    errors.push('Tambahkan minimal 1 item map (Nomor Design & SPP).')
   }
 
   let validItemCount = 0
@@ -52,22 +52,24 @@ export function validateAdminReport(
     }
 
     if (r) {
-      const key = r.toLowerCase()
+      const prefix = item.designType || 'R'
+      const fullCode = /^[RSD]-/i.test(r) ? r : `${prefix}-${r}`
+      const key = fullCode.toLowerCase()
       if (seenR.has(key)) {
         duplicateSet.add(seenR.get(key)!)
       } else {
-        seenR.set(key, r)
+        seenR.set(key, fullCode)
       }
     }
   }
 
   if (hasEmptyItemField) {
-    errors.push('Sebagian baris map masih memiliki Nomor R# atau SPP yang kosong.')
+    errors.push('Sebagian baris map masih memiliki Nomor Design atau SPP yang kosong.')
   }
 
   const duplicateRNumbers = Array.from(duplicateSet)
   if (duplicateRNumbers.length > 0) {
-    warnings.push(`Terdeteksi duplikasi Nomor R#: ${duplicateRNumbers.join(', ')}`)
+    warnings.push(`Terdeteksi duplikasi Nomor Design: ${duplicateRNumbers.join(', ')}`)
   }
 
   let status: AdminReportValidationStatus = 'valid'

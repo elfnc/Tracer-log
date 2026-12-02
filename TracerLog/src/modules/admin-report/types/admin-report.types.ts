@@ -1,5 +1,8 @@
+import type { DesignType } from '@/types'
+
 export interface AdminMapItem {
   id: string
+  designType?: DesignType // 'R' | 'S' | 'D' (default 'R')
   rNumber: string
   sppNumber: string
   order: number
