@@ -10,12 +10,14 @@ import {
   Download,
   FileSpreadsheet,
   RotateCcw,
+  Save,
   Share2,
 } from '@lucide/vue'
 import { useAdminReportStore } from '../stores/admin-report.store'
-import type { AdminMapItem, AdminReportAttachment } from '../types/admin-report.types'
+import type { AdminMapItem, AdminReport, AdminReportAttachment } from '../types/admin-report.types'
 import {
   formatAdminReportDateRange,
+  formatSppNumber,
   generateAdminReportText,
 } from '../utils/adminReportFormatter'
 import { validateAdminReport } from '../utils/adminReportValidator'
@@ -23,11 +25,14 @@ import BaseButton from '@/components/ui/BaseButton.vue'
 import BaseInput from '@/components/ui/BaseInput.vue'
 import MapItemsEditor from '../components/MapItemsEditor.vue'
 import AdminReportAttachments from '../components/AdminReportAttachments.vue'
+import AdminReportHistory from '../components/AdminReportHistory.vue'
 
 const adminReportStore = useAdminReportStore()
 
 const todayStr = format(new Date(), 'yyyy-MM-dd')
 const draftReportId = ref<string>(crypto.randomUUID())
+const editingReportId = ref<string | null>(null)
+const isSaving = ref(false)
 const title = ref('Laporan turun map di engraving')
 const startDate = ref(todayStr)
 const endDate = ref(todayStr)
@@ -111,8 +116,9 @@ function setTodayDates() {
   syncSppPeriodFromDate(todayStr)
 }
 
-function resetDraft() {
+function resetDraft(silent = false) {
   draftReportId.value = crypto.randomUUID()
+  editingReportId.value = null
   title.value = 'Laporan turun map di engraving'
   startDate.value = todayStr
   endDate.value = todayStr
@@ -120,7 +126,91 @@ function resetDraft() {
   syncSppPeriodFromDate(todayStr)
   items.value = [{ id: crypto.randomUUID(), designType: 'R', rNumber: '', sppNumber: '', order: 0 }]
   attachments.value = []
-  showToast('Form laporan direset untuk laporan baru.')
+  if (!silent) {
+    showToast('Form laporan direset untuk laporan baru.')
+  }
+}
+
+async function handleSaveReport() {
+  if (validation.value.status === 'invalid') {
+    showToast(validation.value.errors[0] || 'Lengkapi data laporan sebelum menyimpan.')
+    return
+  }
+
+  isSaving.value = true
+  try {
+    const normalizedItems: AdminMapItem[] = items.value.map((item, idx) => ({
+      id: item.id,
+      designType: item.designType || 'R',
+      rNumber: item.rNumber.trim(),
+      sppNumber: formatSppNumber(item.sppNumber, defaultSppPeriod.value),
+      order: idx,
+    }))
+
+    if (editingReportId.value) {
+      const updated = await adminReportStore.updateReport(editingReportId.value, {
+        title: title.value.trim(),
+        startDate: startDate.value,
+        endDate: endDate.value,
+        items: normalizedItems,
+        generatedContent: generatedText.value,
+      })
+      if (updated) {
+        items.value = updated.items.map((item) => ({ ...item }))
+        showToast('Perubahan laporan berhasil disimpan!')
+      }
+    } else {
+      const created = await adminReportStore.createReport({
+        id: draftReportId.value,
+        title: title.value.trim(),
+        startDate: startDate.value,
+        endDate: endDate.value,
+        items: normalizedItems,
+        generatedContent: generatedText.value,
+      })
+      editingReportId.value = created.id
+      items.value = created.items.map((item) => ({ ...item }))
+      showToast('Laporan berhasil disimpan ke riwayat!')
+    }
+  } finally {
+    isSaving.value = false
+  }
+}
+
+function handleLoadReport(report: AdminReport) {
+  editingReportId.value = report.id
+  draftReportId.value = report.id
+  title.value = report.title
+  startDate.value = report.startDate
+  endDate.value = report.endDate
+  isSppPeriodManual.value = false
+  syncSppPeriodFromDate(report.endDate || report.startDate)
+  items.value = report.items.map((item, idx) => ({
+    ...item,
+    designType: item.designType || 'R',
+    order: typeof item.order === 'number' ? item.order : idx,
+  }))
+  window.scrollTo({ top: 0, behavior: 'smooth' })
+  showToast('Laporan tersimpan dimuat ke editor.')
+}
+
+async function handleCopyHistoryReport(report: AdminReport) {
+  try {
+    await navigator.clipboard.writeText(report.generatedContent)
+    showToast('Teks laporan dari riwayat berhasil disalin!')
+  } catch {
+    showToast('Gagal menyalin teks ke clipboard.')
+  }
+}
+
+async function handleDeleteHistoryReport(id: string) {
+  const deleted = await adminReportStore.deleteReport(id)
+  if (deleted) {
+    if (editingReportId.value === id) {
+      resetDraft(true)
+    }
+    showToast('Laporan dan foto bukti terkait berhasil dihapus.')
+  }
 }
 
 async function handleCopyText() {
@@ -224,10 +314,25 @@ async function handleSharePhotos() {
         </p>
       </div>
 
-      <div class="flex items-center gap-2">
-        <BaseButton variant="secondary" size="sm" @click="resetDraft">
+      <div class="flex flex-wrap items-center gap-2">
+        <span
+          v-if="editingReportId"
+          class="rounded-full bg-primary-light px-2.5 py-1 text-[11px] font-semibold text-primary"
+        >
+          Mode Edit Tersimpan
+        </span>
+        <BaseButton variant="secondary" size="sm" @click="resetDraft()">
           <RotateCcw class="size-3.5" />
           <span>Buat Laporan Baru</span>
+        </BaseButton>
+        <BaseButton
+          variant="primary"
+          size="sm"
+          :disabled="isSaving"
+          @click="handleSaveReport"
+        >
+          <Save class="size-3.5" />
+          <span>{{ editingReportId ? 'Simpan Perubahan' : 'Simpan Laporan' }}</span>
         </BaseButton>
       </div>
     </div>
@@ -426,5 +531,15 @@ async function handleSharePhotos() {
         </section>
       </div>
     </div>
+
+    <!-- Saved Reports History -->
+    <AdminReportHistory
+      :reports="adminReportStore.reports"
+      :active-report-id="editingReportId"
+      :is-loading="adminReportStore.isLoading"
+      @select="handleLoadReport"
+      @copy="handleCopyHistoryReport"
+      @delete="handleDeleteHistoryReport"
+    />
   </div>
 </template>

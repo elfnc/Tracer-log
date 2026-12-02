@@ -13,7 +13,7 @@ export const adminReportRepository = {
   async create(dto: CreateAdminReportDto): Promise<AdminReport> {
     const now = new Date().toISOString()
     const newReport: AdminReport = {
-      id: crypto.randomUUID(),
+      id: dto.id || crypto.randomUUID(),
       title: dto.title.trim(),
       startDate: dto.startDate,
       endDate: dto.endDate,

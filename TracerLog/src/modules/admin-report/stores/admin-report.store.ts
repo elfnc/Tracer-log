@@ -32,6 +32,7 @@ export const useAdminReportStore = defineStore('adminReport', () => {
     error.value = null
     try {
       const created = await adminReportRepository.create({
+        id: dto?.id,
         title: dto?.title ?? 'Laporan turun map di engraving',
         startDate: dto?.startDate ?? selectedDate.value,
         endDate: dto?.endDate ?? selectedDate.value,

@@ -453,7 +453,7 @@ function formatBackupDate(isoStr: string): string {
           <div class="flex items-center justify-between">
             <span class="text-muted">Isi Data:</span>
             <span class="font-semibold text-primary">
-              {{ pendingBackup.data.works.length }} pekerjaan • {{ pendingBackup.data.dailyReports.length }} laporan
+              {{ pendingBackup.data.works.length }} pekerjaan • {{ pendingBackup.data.dailyReports.length }} laporan{{ pendingBackup.data.adminReports?.length ? ` • ${pendingBackup.data.adminReports.length} admin report` : '' }}
             </span>
           </div>
           <div v-if="pendingBackup.data.profiles[0]" class="flex items-center justify-between">

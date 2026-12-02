@@ -7,6 +7,9 @@ import {
   capitalizeIfAllLowercase,
 } from '../src/utils/textFormatter.ts'
 import type { Work, Profile } from '../src/types/index.ts'
+import { generateAdminReportText, formatSppNumber } from '../src/modules/admin-report/utils/adminReportFormatter.ts'
+import { validateAdminReport } from '../src/modules/admin-report/utils/adminReportValidator.ts'
+import type { AdminMapItem } from '../src/modules/admin-report/types/admin-report.types.ts'
 
 console.log('🧪 Starting Critical Validation & Unit Tests for Day 6...\n')
 
@@ -363,6 +366,104 @@ console.log('🧪 Starting Critical Validation & Unit Tests for Day 6...\n')
   assert.strictEqual(toTitleCaseIfAllLowercase('KHARISMA'), 'KHARISMA')
   assert.strictEqual(toTitleCaseIfAllLowercase('GIS'), 'GIS')
   console.log('  ✅ Passed: Lowercase strings capitalized, existing casing preserved.')
+}
+
+// 10. Test Admin Report Formatter (Date Range, R-/S-/D- Prefixes & SPP Period)
+{
+  console.log('\nTest 10: Admin Report formatter (date range, prefixes & SPP)...')
+  const items: AdminMapItem[] = [
+    { id: '1', designType: 'R', rNumber: '2609233', sppNumber: '1595', order: 0 },
+    { id: '2', designType: 'S', rNumber: '2611219', sppNumber: '1588/10/26', order: 1 },
+    { id: '3', designType: 'D', rNumber: 'D-2611216', sppNumber: '1587', order: 2 },
+  ]
+
+  const rangeText = generateAdminReportText(
+    'Laporan turun map di engraving',
+    '2026-11-29',
+    '2026-11-30',
+    items,
+    '11/26',
+  )
+  assert.strictEqual(
+    rangeText,
+    [
+      'Laporan turun map di engraving hari, Minggu 29 November 2026 - Senin, 30 November 2026',
+      '',
+      'R-2609233 SPP 1595/11/26',
+      'S-2611219 SPP 1588/10/26',
+      'D-2611216 SPP 1587/11/26',
+    ].join('\n'),
+  )
+
+  const singleText = generateAdminReportText(
+    'Laporan turun map di engraving',
+    '2026-11-30',
+    '2026-11-30',
+    [{ id: '1', designType: 'R', rNumber: '2609233', sppNumber: '1595', order: 0 }],
+    '11/26',
+  )
+  assert.ok(singleText.startsWith('Laporan turun map di engraving hari, Senin, 30 November 2026'))
+  assert.strictEqual(formatSppNumber('1595', '11/26'), '1595/11/26')
+  assert.strictEqual(formatSppNumber('1595/10/26', '11/26'), '1595/10/26')
+  console.log('  ✅ Passed: Admin Report text formatting & SPP period verified.')
+}
+
+// 11. Test Admin Report Validation & Backup Compatibility
+{
+  console.log('\nTest 11: Admin Report validation & backup parser compatibility...')
+  const invalidDateRange = validateAdminReport('Laporan', '2026-11-30', '2026-11-29', [
+    { id: '1', designType: 'R', rNumber: '2609233', sppNumber: '1595', order: 0 },
+  ])
+  assert.strictEqual(invalidDateRange.status, 'invalid')
+
+  const duplicateCheck = validateAdminReport('Laporan', '2026-11-29', '2026-11-30', [
+    { id: '1', designType: 'S', rNumber: '2609233', sppNumber: '1595', order: 0 },
+    { id: '2', designType: 'S', rNumber: '2609233', sppNumber: '1596', order: 1 },
+  ])
+  assert.strictEqual(duplicateCheck.status, 'needs_attention')
+  assert.deepStrictEqual(duplicateCheck.duplicateRNumbers, ['S-2609233'])
+
+  const backupWithAdmin = parseAndValidateBackup(
+    JSON.stringify({
+      version: 1,
+      exportedAt: '2026-12-03T00:00:00.000Z',
+      app: 'TracerLog',
+      data: {
+        works: [],
+        profiles: [],
+        dailyReports: [],
+        adminReports: [
+          {
+            id: 'ar-1',
+            title: 'Laporan turun map di engraving',
+            startDate: '2026-11-29',
+            endDate: '2026-11-30',
+            items: [{ id: 'm1', rNumber: '2609233', sppNumber: '1595/11/26', order: 0 }],
+            generatedContent: 'Laporan...',
+          },
+        ],
+      },
+    }),
+  )
+  assert.strictEqual(backupWithAdmin.valid, true)
+  assert.strictEqual(backupWithAdmin.payload?.data.adminReports?.length, 1)
+  assert.strictEqual(backupWithAdmin.payload?.data.adminReports?.[0]?.items[0]?.designType, 'R')
+
+  const invalidAdminBackup = parseAndValidateBackup(
+    JSON.stringify({
+      version: 1,
+      exportedAt: '2026-12-03T00:00:00.000Z',
+      app: 'TracerLog',
+      data: {
+        works: [],
+        profiles: [],
+        dailyReports: [],
+        adminReports: [{ id: 'broken' }],
+      },
+    }),
+  )
+  assert.strictEqual(invalidAdminBackup.valid, false)
+  console.log('  ✅ Passed: Admin Report validation & backup compatibility verified.')
 }
 
 console.log('\n🎉 ALL CRITICAL VALIDATIONS AND UNIT TESTS PASSED!')
