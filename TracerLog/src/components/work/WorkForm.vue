@@ -37,7 +37,8 @@ const emit = defineEmits<{
 
 const workStore = useWorkStore()
 const formRef = ref<HTMLFormElement | null>(null)
-const customerDatalistId = `customer-history-${Math.random().toString(36).slice(2, 8)}`
+const showCustomerHistory = ref(false)
+const showDescHistory = ref(false)
 
 const form = reactive<{
   designType: DesignType
@@ -86,7 +87,41 @@ function buildRecentUniqueList(extractor: (w: Work) => string, limit: number): s
 }
 
 const customerHistory = computed(() => buildRecentUniqueList((w) => w.customer, 12))
-const descriptionHistory = computed(() => buildRecentUniqueList((w) => w.description || '', 6))
+const descriptionHistory = computed(() => buildRecentUniqueList((w) => w.description || '', 10))
+
+const filteredCustomerHistory = computed(() => {
+  const q = form.customer.trim().toLowerCase()
+  if (!q) return customerHistory.value
+  return customerHistory.value.filter(
+    (c) => c.toLowerCase().includes(q) && c.toLowerCase() !== q,
+  )
+})
+
+const filteredDescriptionHistory = computed(() => {
+  const q = form.description.trim().toLowerCase()
+  if (!q) return descriptionHistory.value
+  return descriptionHistory.value.filter(
+    (d) => d.toLowerCase().includes(q) && d.toLowerCase() !== q,
+  )
+})
+
+function selectCustomerHistory(cust: string) {
+  form.customer = cust
+  showCustomerHistory.value = false
+}
+
+function selectDescHistory(desc: string) {
+  form.description = desc
+  showDescHistory.value = false
+}
+
+function handleWrapperFocusOut(e: FocusEvent, target: 'customer' | 'description') {
+  const wrapper = e.currentTarget as HTMLElement | null
+  const nextFocused = e.relatedTarget as Node | null
+  if (wrapper && nextFocused && wrapper.contains(nextFocused)) return
+  if (target === 'customer') showCustomerHistory.value = false
+  else showDescHistory.value = false
+}
 
 // Image attachment state
 const selectedFiles = ref<File[]>([])
@@ -262,28 +297,35 @@ function handleSubmit(addMore = false) {
         required
       />
 
-      <div class="space-y-1.5">
+      <div
+        class="relative"
+        @focusin="showCustomerHistory = true"
+        @click="showCustomerHistory = true"
+        @focusout="handleWrapperFocusOut($event, 'customer')"
+        @keydown.escape="showCustomerHistory = false"
+      >
         <BaseInput
           v-model="form.customer"
           label="Nama Pelanggan (Customer)"
           placeholder="Contoh: GIS"
-          :list="customerDatalistId"
           :error="errors.customer"
           required
         />
-        <datalist :id="customerDatalistId">
-          <option v-for="cust in customerHistory" :key="cust" :value="cust" />
-        </datalist>
-        <div v-if="customerHistory.length > 0" class="flex flex-wrap items-center gap-1">
-          <span class="text-[10px] text-muted mr-0.5">Riwayat:</span>
+        <div
+          v-if="showCustomerHistory && filteredCustomerHistory.length > 0"
+          class="absolute left-0 right-0 top-full z-20 mt-1 max-h-44 overflow-y-auto rounded-[8px] border border-line bg-panel p-1 shadow-lg"
+        >
+          <p class="px-2 py-1 text-[10px] font-semibold uppercase tracking-wider text-muted">
+            Riwayat Customer
+          </p>
           <button
-            v-for="cust in customerHistory.slice(0, 5)"
+            v-for="cust in filteredCustomerHistory"
             :key="cust"
             type="button"
-            class="rounded-full border border-line bg-panel-elevated/70 px-2 py-0.5 text-[10px] font-medium text-ink-secondary hover:border-primary/50 hover:text-primary transition-colors cursor-pointer"
-            @click="form.customer = cust"
+            class="flex w-full items-center rounded-[6px] px-2.5 py-1.5 text-left text-xs font-medium text-ink hover:bg-primary-light hover:text-primary transition-colors cursor-pointer"
+            @mousedown.prevent="selectCustomerHistory(cust)"
           >
-            {{ cust }}
+            <span class="truncate">{{ cust }}</span>
           </button>
         </div>
       </div>
@@ -306,7 +348,13 @@ function handleSubmit(addMore = false) {
       />
     </div>
 
-    <div class="space-y-1.5">
+    <div
+      class="relative"
+      @focusin="showDescHistory = true"
+      @click="showDescHistory = true"
+      @focusout="handleWrapperFocusOut($event, 'description')"
+      @keydown.escape="showDescHistory = false"
+    >
       <BaseTextarea
         v-model="form.description"
         label="Keterangan Pekerjaan (Opsional)"
@@ -314,17 +362,21 @@ function handleSubmit(addMore = false) {
         hint="Muncul di laporan WhatsApp sebelum status (opsional)"
         :rows="2"
       />
-      <div v-if="descriptionHistory.length > 0" class="flex flex-wrap items-center gap-1">
-        <span class="text-[10px] text-muted mr-0.5">Riwayat:</span>
+      <div
+        v-if="showDescHistory && filteredDescriptionHistory.length > 0"
+        class="absolute left-0 right-0 top-full z-20 mt-1 max-h-44 overflow-y-auto rounded-[8px] border border-line bg-panel p-1 shadow-lg"
+      >
+        <p class="px-2 py-1 text-[10px] font-semibold uppercase tracking-wider text-muted">
+          Riwayat Keterangan
+        </p>
         <button
-          v-for="desc in descriptionHistory.slice(0, 5)"
+          v-for="desc in filteredDescriptionHistory"
           :key="desc"
           type="button"
-          class="max-w-[220px] truncate rounded-full border border-line bg-panel-elevated/70 px-2 py-0.5 text-[10px] font-medium text-ink-secondary hover:border-primary/50 hover:text-primary transition-colors cursor-pointer"
-          :title="desc"
-          @click="form.description = desc"
+          class="flex w-full items-center rounded-[6px] px-2.5 py-1.5 text-left text-xs text-ink hover:bg-primary-light hover:text-primary transition-colors cursor-pointer"
+          @mousedown.prevent="selectDescHistory(desc)"
         >
-          {{ desc }}
+          <span class="truncate">{{ desc }}</span>
         </button>
       </div>
     </div>
