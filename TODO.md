@@ -426,56 +426,56 @@
 ### Phase 2 — Create Report & Manual Map Input
 
 #### Report Header Form
-- [ ] Add report title input (e.g. *Laporan turun map di engraving*)
-- [ ] Add start date (`startDate`) & end date (`endDate`) inputs
-- [ ] Support single-day report (`startDate === endDate`) and date range
-- [ ] Validate `endDate >= startDate`
-- [ ] Format Indonesian report date / date range label
+- [x] Add report title input (e.g. *Laporan turun map di engraving*)
+- [x] Add start date (`startDate`) & end date (`endDate`) inputs
+- [x] Support single-day report (`startDate === endDate`) and date range
+- [x] Validate `endDate >= startDate`
+- [x] Format Indonesian report date / date range label
 
 #### Manual Map Items Management
-- [ ] Add `Tambah Map` action to append row efficiently
-- [ ] Input `Nomor R#` (preserve exact string, trim outer whitespace)
-- [ ] Input `Nomor SPP` (preserve exact string, trim outer whitespace)
-- [ ] Edit existing map row inline
-- [ ] Delete map row with confirmation or undo-friendly UX
-- [ ] Reorder map items (move up / move down)
-- [ ] Calculate total map count automatically
+- [x] Add `Tambah Map` action to append row efficiently
+- [x] Input `Nomor R#` (preserve exact string, trim outer whitespace)
+- [x] Input `Nomor SPP` (preserve exact string, trim outer whitespace)
+- [x] Edit existing map row inline
+- [x] Delete map row with confirmation or undo-friendly UX
+- [x] Reorder map items (move up / move down)
+- [x] Calculate total map count automatically
 
 ---
 
 ### Phase 3 — Multiple Proof Photos Attachment (Local Blob)
 
-- [ ] Add `adminReportAttachments` table in Dexie (`id, reportId, createdAt`)
-- [ ] Add report-level multiple image upload (`PNG`, `JPG`, `WEBP`)
-- [ ] Validate file type and file size before saving
-- [ ] Store images locally as `Blob` in IndexedDB (never upload externally)
-- [ ] Display proof photo gallery preview in report editor & review
-- [ ] Support add, remove, and full-size preview actions per photo
-- [ ] Reload persisted image `Blob`s after browser refresh
-- [ ] Cleanup attachment `Blob`s when parent `AdminReport` is deleted
+- [x] Add `adminReportAttachments` table in Dexie (`id, reportId, createdAt`)
+- [x] Add report-level multiple image upload (`PNG`, `JPG`, `WEBP`)
+- [x] Validate file type and file size before saving
+- [x] Store images locally as `Blob` in IndexedDB (never upload externally)
+- [x] Display proof photo gallery preview in report editor & review
+- [x] Support add, remove, and full-size preview actions per photo
+- [x] Reload persisted image `Blob`s after browser refresh
+- [x] Cleanup attachment `Blob`s when parent `AdminReport` is deleted
 
 ---
 
 ### Phase 4 — Validation & Review
 
-- [ ] Categorize validation states: `Valid`, `Needs Attention`, `Invalid`
-- [ ] Detect empty required fields (`title`, `startDate`, `endDate`, `rNumber`, `sppNumber`)
-- [ ] Detect duplicate `R#` numbers and show warning (without auto-deleting)
-- [ ] Display total map count and validation summary before generate
-- [ ] Allow editing all fields & items during review stage
+- [x] Categorize validation states: `Valid`, `Needs Attention`, `Invalid`
+- [x] Detect empty required fields (`title`, `startDate`, `endDate`, `rNumber`, `sppNumber`)
+- [x] Detect duplicate `R#` numbers and show warning (without auto-deleting)
+- [x] Display total map count and validation summary before generate
+- [x] Allow editing all fields & items during review stage
 
 ---
 
 ### Phase 5 — Output Generation (WhatsApp Text & Proof Photos)
 
 #### WhatsApp Text Generator
-- [ ] Create Admin Report text formatter (`{title} hari, {startDate} - {endDate}` + `{rNumber} SPP {sppNumber}` per line)
-- [ ] Live preview of generated WhatsApp text
-- [ ] Add 1-click Copy Report Text button with toast feedback
+- [x] Create Admin Report text formatter (`{title} hari, {startDate} - {endDate}` + `{rNumber} SPP {sppNumber}` per line)
+- [x] Live preview of generated WhatsApp text
+- [x] Add 1-click Copy Report Text button with toast feedback
 
 #### Proof Photos Export & Share
-- [ ] Add Download proof photos action (per photo or all attached proof photos)
-- [ ] Add Share proof photos via Web Share API (`navigator.canShare({ files })`) with download fallback
+- [x] Add Download proof photos action (per photo or all attached proof photos)
+- [x] Add Share proof photos via Web Share API (`navigator.canShare({ files })`) with download fallback
 
 ---
 

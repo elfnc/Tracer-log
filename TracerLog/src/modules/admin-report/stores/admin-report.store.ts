@@ -46,6 +46,19 @@ export const useAdminReportStore = defineStore('adminReport', () => {
     }
   }
 
+  async function updateReport(
+    id: string,
+    updates: Partial<Omit<AdminReport, 'id' | 'createdAt'>>,
+  ): Promise<AdminReport | undefined> {
+    const updated = await adminReportRepository.update(id, updates)
+    if (updated) {
+      const idx = reports.value.findIndex((r) => r.id === id)
+      if (idx !== -1) reports.value[idx] = updated
+      if (activeReport.value?.id === id) activeReport.value = updated
+    }
+    return updated
+  }
+
   async function deleteReport(id: string): Promise<boolean> {
     const ok = await adminReportRepository.delete(id)
     if (ok) {
@@ -64,6 +77,7 @@ export const useAdminReportStore = defineStore('adminReport', () => {
     setSelectedDate,
     fetchReports,
     createReport,
+    updateReport,
     deleteReport,
   }
 })

@@ -45,7 +45,15 @@ export const adminReportRepository = {
   },
 
   async delete(id: string): Promise<boolean> {
-    const count = await db.adminReports.where('id').equals(id).delete()
-    return count > 0
+    return await db.transaction(
+      'rw',
+      db.adminReports,
+      db.adminReportAttachments,
+      async () => {
+        await db.adminReportAttachments.where('reportId').equals(id).delete()
+        const count = await db.adminReports.where('id').equals(id).delete()
+        return count > 0
+      },
+    )
   },
 }
