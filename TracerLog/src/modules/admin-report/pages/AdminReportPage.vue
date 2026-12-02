@@ -30,7 +30,7 @@ function formatSelectedDate(dateStr: string) {
       <div>
         <h1 class="text-xl font-semibold tracking-tight text-ink md:text-2xl">Admin Report</h1>
         <p class="text-xs text-ink-secondary md:text-sm">
-          Impor, rapikan, dan gabungkan laporan WhatsApp seluruh designer dalam satu tempat
+          Catat daftar map turun ke engraving, lampirkan foto bukti, dan salin teks laporan WhatsApp
         </p>
       </div>
 
@@ -56,17 +56,17 @@ function formatSelectedDate(dateStr: string) {
       </h2>
 
       <p class="mt-2 text-xs sm:text-sm text-ink-secondary leading-relaxed max-w-md mx-auto">
-        Fitur ini akan memudahkan admin menyalin kumpulan laporan WhatsApp dari banyak designer, melakukan parsing otomatis, mereview hasil, lalu menggabungkannya menjadi satu rekap standar perusahaan.
+        Fitur ini akan memudahkan admin mencatat data map (nomor R# &amp; nomor SPP) satu per satu, melampirkan foto bukti (multiple), lalu menghasilkan caption teks laporan siap kirim ke WhatsApp.
       </p>
 
       <div class="mt-6 flex flex-wrap items-center justify-center gap-2 text-[11px] font-medium text-muted">
-        <span class="rounded-[6px] border border-line bg-panel px-2.5 py-1">1. Paste Pesan WA</span>
+        <span class="rounded-[6px] border border-line bg-panel px-2.5 py-1">1. Buat Laporan</span>
         <span>→</span>
-        <span class="rounded-[6px] border border-line bg-panel px-2.5 py-1">2. Parse &amp; Validasi</span>
+        <span class="rounded-[6px] border border-line bg-panel px-2.5 py-1">2. Tambah Map (R# &amp; SPP)</span>
         <span>→</span>
-        <span class="rounded-[6px] border border-line bg-panel px-2.5 py-1">3. Review Manual</span>
+        <span class="rounded-[6px] border border-line bg-panel px-2.5 py-1">3. Upload Foto Bukti</span>
         <span>→</span>
-        <span class="rounded-[6px] border border-line bg-panel px-2.5 py-1">4. Gabung &amp; Salin</span>
+        <span class="rounded-[6px] border border-line bg-panel px-2.5 py-1">4. Salin &amp; Kirim WA</span>
       </div>
 
       <div class="mt-7 flex justify-center">
