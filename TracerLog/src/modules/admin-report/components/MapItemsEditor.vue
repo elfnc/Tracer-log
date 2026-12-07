@@ -8,9 +8,11 @@ import BaseButton from '@/components/ui/BaseButton.vue'
 const props = withDefaults(
   defineProps<{
     duplicateRNumbers?: string[]
+    duplicateKeys?: string[]
   }>(),
   {
     duplicateRNumbers: () => [],
+    duplicateKeys: () => [],
   },
 )
 
@@ -46,8 +48,8 @@ function handleSppYearInput(value: string) {
   emit('periodEdited')
 }
 
-const duplicateSet = computed(
-  () => new Set(props.duplicateRNumbers.map((r) => r.trim().toLowerCase())),
+const duplicateKeySet = computed(
+  () => new Set(props.duplicateKeys.map((k) => k.trim().toLowerCase())),
 )
 
 function getFullCode(item: AdminMapItem): string {
@@ -57,9 +59,18 @@ function getFullCode(item: AdminMapItem): string {
   return `${item.designType || 'R'}-${r}`
 }
 
+function getFullSpp(item: AdminMapItem): string {
+  const spp = item.sppNumber.trim()
+  if (!spp) return ''
+  if (spp.includes('/')) return spp
+  return formattedSppPeriod.value ? `${spp}/${formattedSppPeriod.value}` : spp
+}
+
 function isDuplicate(item: AdminMapItem): boolean {
-  const key = getFullCode(item).toLowerCase()
-  return key.length > 0 && duplicateSet.value.has(key)
+  const code = getFullCode(item).toLowerCase()
+  const spp = getFullSpp(item).toLowerCase()
+  if (!code || !spp) return false
+  return duplicateKeySet.value.has(`${code}::${spp}`)
 }
 
 function normalizeOrders(next: AdminMapItem[]): AdminMapItem[] {
