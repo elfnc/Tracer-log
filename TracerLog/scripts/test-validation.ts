@@ -10,6 +10,11 @@ import type { Work, Profile } from '../src/types/index.ts'
 import { generateAdminReportText, formatSppNumber } from '../src/modules/admin-report/utils/adminReportFormatter.ts'
 import { validateAdminReport } from '../src/modules/admin-report/utils/adminReportValidator.ts'
 import type { AdminMapItem } from '../src/modules/admin-report/types/admin-report.types.ts'
+import {
+  aggregateCustomerRecap,
+  generateDailyDesignReportText,
+  generateDivisionUpdateReportText,
+} from '../src/modules/admin-report/utils/dailyRecapFormatter.ts'
 
 console.log('🧪 Starting Critical Validation & Unit Tests for Day 6...\n')
 
@@ -471,6 +476,125 @@ console.log('🧪 Starting Critical Validation & Unit Tests for Day 6...\n')
   )
   assert.strictEqual(invalidAdminBackup.valid, false)
   console.log('  ✅ Passed: Admin Report validation & backup compatibility verified.')
+}
+
+// 12. Test Design & Rotary Report Formatter & Customer Recap Aggregation
+{
+  console.log('\nTest 12: Design & Rotary report formatter & customer recap...')
+  const designers = [
+    {
+      id: 'd1',
+      designerName: 'Elfrian',
+      customers: [
+        { id: 'c1', customer: 'Jembes', count: 1 },
+        { id: 'c2', customer: 'GP', count: 3 },
+      ],
+    },
+    { id: 'd2', designerName: 'Siswanto', customers: [{ id: 'c3', customer: 'Saleh', count: 1 }] },
+    { id: 'd3', designerName: 'Ramli', customers: [{ id: 'c4', customer: 'GP', count: 2 }] },
+    { id: 'd4', designerName: 'Heri', customers: [{ id: 'c5', customer: 'GP', count: 2 }] },
+    { id: 'd5', designerName: 'Razka', customers: [{ id: 'c6', customer: 'GP', count: 1 }] },
+    { id: 'd6', designerName: 'Ferdi', customers: [{ id: 'c7', customer: 'Saleh', count: 2 }] },
+    { id: 'd7', designerName: 'Andre', customers: [{ id: 'c8', customer: 'Saleh', count: 2 }] },
+    { id: 'd8', designerName: 'Edi', customers: [{ id: 'c9', customer: 'GP', count: 2 }] },
+  ]
+
+  const recap = aggregateCustomerRecap(designers)
+  assert.strictEqual(recap.grandTotal, 16)
+  assert.deepStrictEqual(recap.rows, [
+    { customer: 'GP', total: 10 },
+    { customer: 'Saleh', total: 5 },
+    { customer: 'Jembes', total: 1 },
+  ])
+
+  const designText = generateDailyDesignReportText({
+    reportDate: '2026-12-01', // Selasa, 1 Desember 2026
+    designers,
+  })
+  assert.ok(designText.startsWith('Laporan Desain Hari Selasa, 1 Desember 2026'))
+  assert.ok(designText.includes('1. Andre : 2 desain\n   - Cust Saleh : 2 desain'))
+  assert.ok(designText.includes('3. Elfrian : 4 desain\n   - Cust Jembes : 1 desain\n   - Cust GP : 3 desain'))
+  assert.ok(designText.includes('8. Siswanto : 1 desain\n   - Cust Saleh : 1 desain'))
+  assert.ok(designText.includes('Total Desain : 16 desain'))
+  assert.ok(
+    designText.includes(
+      'Rekap per Customer :\n- Cust GP : 10 desain\n- Cust Saleh : 5 desain\n- Cust Jembes : 1 desain\n- Total : 16 desain',
+    ),
+  )
+
+  const rotaryText = generateDivisionUpdateReportText({
+    reportDate: '2026-12-02', // Rabu, 2 Desember 2026
+    divisionLabel: 'rotary',
+    completedDrawings: 22,
+    completedProofings: 18,
+    processGroups: [
+      {
+        id: 'pg1',
+        title: 'Proses gambar',
+        totalLabel: 'Total gambar',
+        items: [
+          { id: 'p1', customer: 'saleh', count: 17 },
+          { id: 'p2', customer: 'jembes', count: 1 },
+          { id: 'p3', customer: 'GP', count: 35 },
+        ],
+      },
+      {
+        id: 'pg2',
+        title: 'Proses matching',
+        totalLabel: 'Total matching',
+        items: [
+          { id: 'm1', customer: 'Saleh', count: 2 },
+          { id: 'm2', customer: 'Jembes', count: 9 },
+          { id: 'm3', customer: 'GP', count: 8 },
+        ],
+      },
+    ],
+    notes: ['Gambar baru dan revisi', 'Matching design baru dan tambah CW'],
+  })
+  assert.strictEqual(
+    rotaryText,
+    [
+      'Rabu, 2 Desember 2026',
+      'Update Design Rotary :',
+      'Gambar Selesai : 22',
+      'Proofingan Selesai : 18',
+      '',
+      'On Proses',
+      'Proses Gambar',
+      '- Saleh : 17',
+      '- Jembes : 1',
+      '- GP : 35',
+      'Proses Matching',
+      '- Saleh : 2',
+      '- Jembes : 9',
+      '- GP : 8',
+      '',
+      'Total Gambar : 53',
+      'Total Matching : 19',
+      '- Gambar baru dan revisi',
+      '- Matching design baru dan tambah CW',
+    ].join('\n'),
+  )
+
+  const digitalText = generateDivisionUpdateReportText({
+    reportDate: '2026-12-02',
+    divisionLabel: 'digital',
+    completedDrawings: 10,
+    completedProofings: 6,
+    processGroups: [
+      {
+        id: 'dg1',
+        title: 'Proses desain',
+        totalLabel: 'Total desain',
+        items: [{ id: 'd1', customer: 'GP', count: 12 }],
+      },
+    ],
+    notes: ['Prioritas order baru'],
+  })
+  assert.ok(digitalText.includes('Update Design Digital :'))
+  assert.ok(digitalText.includes('Proses Desain\n- GP : 12'))
+  assert.ok(digitalText.includes('Total Desain : 12'))
+  console.log('  ✅ Passed: Design & Division (Rotary/Digital) report formatting & customer recap verified.')
 }
 
 console.log('\n🎉 ALL CRITICAL VALIDATIONS AND UNIT TESTS PASSED!')

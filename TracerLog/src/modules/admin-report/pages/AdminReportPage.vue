@@ -26,8 +26,10 @@ import BaseInput from '@/components/ui/BaseInput.vue'
 import MapItemsEditor from '../components/MapItemsEditor.vue'
 import AdminReportAttachments from '../components/AdminReportAttachments.vue'
 import AdminReportHistory from '../components/AdminReportHistory.vue'
+import DailyRecapReportTab from '../components/DailyRecapReportTab.vue'
 
 const adminReportStore = useAdminReportStore()
+const activeTab = ref<'map-engraving' | 'daily-recap'>('map-engraving')
 
 const todayStr = format(new Date(), 'yyyy-MM-dd')
 const draftReportId = ref<string>(crypto.randomUUID())
@@ -320,7 +322,7 @@ async function handleSharePhotos() {
         </p>
       </div>
 
-      <div class="flex flex-wrap items-center gap-2">
+      <div v-if="activeTab === 'map-engraving'" class="flex flex-wrap items-center gap-2">
         <span
           v-if="editingReportId"
           class="rounded-full bg-primary-light px-2.5 py-1 text-[11px] font-semibold text-primary"
@@ -343,6 +345,43 @@ async function handleSharePhotos() {
       </div>
     </div>
 
+    <!-- Tab Switcher -->
+    <div
+      class="inline-flex flex-wrap items-center gap-1 rounded-[10px] border border-line bg-panel/70 p-1"
+      role="tablist"
+      aria-label="Jenis Laporan Admin"
+    >
+      <button
+        type="button"
+        role="tab"
+        :aria-selected="activeTab === 'map-engraving'"
+        class="rounded-[8px] px-3 py-1.5 text-xs font-semibold transition-colors cursor-pointer"
+        :class="
+          activeTab === 'map-engraving'
+            ? 'bg-primary text-[var(--on-primary)] shadow-2xs'
+            : 'text-ink-secondary hover:bg-panel-elevated hover:text-ink'
+        "
+        @click="activeTab = 'map-engraving'"
+      >
+        Turun Map Engraving
+      </button>
+      <button
+        type="button"
+        role="tab"
+        :aria-selected="activeTab === 'daily-recap'"
+        class="rounded-[8px] px-3 py-1.5 text-xs font-semibold transition-colors cursor-pointer"
+        :class="
+          activeTab === 'daily-recap'
+            ? 'bg-primary text-[var(--on-primary)] shadow-2xs'
+            : 'text-ink-secondary hover:bg-panel-elevated hover:text-ink'
+        "
+        @click="activeTab = 'daily-recap'"
+      >
+        Laporan Desain &amp; Update
+      </button>
+    </div>
+
+    <template v-if="activeTab === 'map-engraving'">
     <!-- Main 2-Pane Layout -->
     <div class="grid grid-cols-1 gap-6 lg:grid-cols-12 items-start">
       <!-- Left Pane: Header Form, Map Items, Proof Photos -->
@@ -548,5 +587,8 @@ async function handleSharePhotos() {
       @copy="handleCopyHistoryReport"
       @delete="handleDeleteHistoryReport"
     />
+    </template>
+
+    <DailyRecapReportTab v-else @toast="showToast" />
   </div>
 </template>
