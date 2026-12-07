@@ -7,8 +7,17 @@ export interface AdminReportValidationResult {
   errors: string[]
   warnings: string[]
   duplicateRNumbers: string[]
+  duplicateKeys: string[]
   totalMaps: number
   validItemCount: number
+}
+
+function resolveSppDisplay(rawSpp: string, defaultSppPeriod?: string): string {
+  const spp = rawSpp.trim()
+  if (!spp) return ''
+  if (spp.includes('/')) return spp
+  const period = defaultSppPeriod?.trim()
+  return period ? `${spp}/${period}` : spp
 }
 
 export function validateAdminReport(
@@ -16,6 +25,7 @@ export function validateAdminReport(
   startDate: string,
   endDate: string,
   items: AdminMapItem[],
+  defaultSppPeriod?: string,
 ): AdminReportValidationResult {
   const errors: string[] = []
   const warnings: string[] = []
@@ -39,8 +49,9 @@ export function validateAdminReport(
 
   let validItemCount = 0
   let hasEmptyItemField = false
-  const seenR = new Map<string, string>()
-  const duplicateSet = new Set<string>()
+  const seenPairs = new Map<string, string>()
+  const duplicateLabelSet = new Set<string>()
+  const duplicateKeySet = new Set<string>()
 
   for (const item of items) {
     const r = item.rNumber.trim()
@@ -51,14 +62,17 @@ export function validateAdminReport(
       validItemCount++
     }
 
-    if (r) {
+    if (r && spp) {
       const prefix = item.designType || 'R'
       const fullCode = /^[RSD]-/i.test(r) ? r : `${prefix}-${r}`
-      const key = fullCode.toLowerCase()
-      if (seenR.has(key)) {
-        duplicateSet.add(seenR.get(key)!)
+      const sppDisplay = resolveSppDisplay(spp, defaultSppPeriod)
+      const key = `${fullCode.toLowerCase()}::${sppDisplay.toLowerCase()}`
+      const label = `${fullCode} (SPP ${sppDisplay})`
+      if (seenPairs.has(key)) {
+        duplicateLabelSet.add(seenPairs.get(key)!)
+        duplicateKeySet.add(key)
       } else {
-        seenR.set(key, fullCode)
+        seenPairs.set(key, label)
       }
     }
   }
@@ -67,9 +81,10 @@ export function validateAdminReport(
     errors.push('Sebagian baris map masih memiliki Nomor Design atau SPP yang kosong.')
   }
 
-  const duplicateRNumbers = Array.from(duplicateSet)
+  const duplicateRNumbers = Array.from(duplicateLabelSet)
+  const duplicateKeys = Array.from(duplicateKeySet)
   if (duplicateRNumbers.length > 0) {
-    warnings.push(`Terdeteksi duplikasi Nomor Design: ${duplicateRNumbers.join(', ')}`)
+    warnings.push(`Terdeteksi duplikasi Nomor Design & SPP: ${duplicateRNumbers.join(', ')}`)
   }
 
   let status: AdminReportValidationStatus = 'valid'
@@ -84,6 +99,7 @@ export function validateAdminReport(
     errors,
     warnings,
     duplicateRNumbers,
+    duplicateKeys,
     totalMaps: items.length,
     validItemCount,
   }

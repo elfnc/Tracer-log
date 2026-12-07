@@ -416,12 +416,19 @@ console.log('🧪 Starting Critical Validation & Unit Tests for Day 6...\n')
   ])
   assert.strictEqual(invalidDateRange.status, 'invalid')
 
-  const duplicateCheck = validateAdminReport('Laporan', '2026-11-29', '2026-11-30', [
+  const sameDesignDifferentSpp = validateAdminReport('Laporan', '2026-11-29', '2026-11-30', [
     { id: '1', designType: 'S', rNumber: '2609233', sppNumber: '1595', order: 0 },
     { id: '2', designType: 'S', rNumber: '2609233', sppNumber: '1596', order: 1 },
   ])
+  assert.strictEqual(sameDesignDifferentSpp.status, 'valid')
+  assert.deepStrictEqual(sameDesignDifferentSpp.duplicateRNumbers, [])
+
+  const duplicateCheck = validateAdminReport('Laporan', '2026-11-29', '2026-11-30', [
+    { id: '1', designType: 'S', rNumber: '2609233', sppNumber: '1595', order: 0 },
+    { id: '2', designType: 'S', rNumber: '2609233', sppNumber: '1595', order: 1 },
+  ])
   assert.strictEqual(duplicateCheck.status, 'needs_attention')
-  assert.deepStrictEqual(duplicateCheck.duplicateRNumbers, ['S-2609233'])
+  assert.deepStrictEqual(duplicateCheck.duplicateRNumbers, ['S-2609233 (SPP 1595)'])
 
   const backupWithAdmin = parseAndValidateBackup(
     JSON.stringify({

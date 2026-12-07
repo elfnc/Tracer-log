@@ -89,7 +89,13 @@ const dateRangeError = computed(() => {
 })
 
 const validation = computed(() =>
-  validateAdminReport(title.value, startDate.value, endDate.value, items.value),
+  validateAdminReport(
+    title.value,
+    startDate.value,
+    endDate.value,
+    items.value,
+    defaultSppPeriod.value,
+  ),
 )
 
 const defaultSppPeriod = computed(() => {
@@ -391,6 +397,7 @@ async function handleSharePhotos() {
             v-model:spp-month="sppMonth"
             v-model:spp-year="sppYear"
             :duplicate-r-numbers="validation.duplicateRNumbers"
+            :duplicate-keys="validation.duplicateKeys"
             @period-edited="isSppPeriodManual = true"
           />
         </section>
