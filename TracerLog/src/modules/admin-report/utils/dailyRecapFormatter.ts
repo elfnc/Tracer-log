@@ -1,12 +1,17 @@
 import { format, parseISO } from 'date-fns'
 import { id as idLocale } from 'date-fns/locale'
+import {
+  capitalizeIfAllLowercase,
+  toTitleCase,
+  toTitleCaseIfAllLowercase,
+} from '../../../utils/textFormatter.ts'
 import type {
   CustomerCountItem,
   CustomerRecapRow,
   DailyDesignReportDraft,
   DesignerBreakdownItem,
-  RotaryUpdateReportDraft,
-} from '../types/design-rotary.types'
+  DivisionUpdateReportDraft,
+} from '../types/daily-recap.types'
 
 function capitalizeWords(text: string): string {
   return text.replace(/\b([a-z])/g, (char) => char.toUpperCase())
@@ -58,7 +63,7 @@ export function aggregateCustomerRecap(designers: DesignerBreakdownItem[]): {
   for (const designer of designers) {
     if (!designer.designerName.trim()) continue
     for (const entry of designer.customers) {
-      const name = entry.customer.trim()
+      const name = toTitleCaseIfAllLowercase(entry.customer)
       const count = sanitizeCount(entry.count)
       if (!name || count <= 0) continue
 
@@ -82,8 +87,8 @@ export function aggregateCustomerRecap(designers: DesignerBreakdownItem[]): {
 }
 
 export function generateDailyDesignReportText(draft: DailyDesignReportDraft): string {
-  const dateLabel = formatIndoUpperDate(draft.reportDate)
-  const header = dateLabel ? `LAPORAN DESAIN HARI ${dateLabel}` : 'LAPORAN DESAIN'
+  const dateLabel = formatIndoTitleDate(draft.reportDate)
+  const header = dateLabel ? `Laporan Desain Hari ${dateLabel}` : 'Laporan Desain'
 
   const activeDesigners = draft.designers
     .filter((d) => d.designerName.trim().length > 0)
@@ -94,10 +99,11 @@ export function generateDailyDesignReportText(draft: DailyDesignReportDraft): st
 
   activeDesigners.forEach((designer, idx) => {
     const total = getDesignerTotal(designer)
-    const lines = [`${idx + 1}. ${designer.designerName.trim()} : ${total} desain`]
+    const designerLabel = toTitleCaseIfAllLowercase(designer.designerName)
+    const lines = [`${idx + 1}. ${designerLabel} : ${total} desain`]
 
     for (const c of designer.customers) {
-      const customerName = c.customer.trim()
+      const customerName = toTitleCaseIfAllLowercase(c.customer)
       const count = sanitizeCount(c.count)
       if (customerName && count > 0) {
         lines.push(`   - Cust ${customerName} : ${count} desain`)
@@ -124,40 +130,39 @@ export function generateDailyDesignReportText(draft: DailyDesignReportDraft): st
   return sections.join('\n\n')
 }
 
-export function generateRotaryUpdateReportText(draft: RotaryUpdateReportDraft): string {
+export function generateDivisionUpdateReportText(draft: DivisionUpdateReportDraft): string {
   const dateLabel = formatIndoTitleDate(draft.reportDate)
+  const division = toTitleCaseIfAllLowercase(draft.divisionLabel) || 'Rotary'
   const headerLines = [
     ...(dateLabel ? [dateLabel] : []),
-    'Update design rotary :',
-    `Gambar selesai : ${sanitizeCount(draft.completedDrawings)}`,
-    `Proofingan selesai : ${sanitizeCount(draft.completedProofings)}`,
+    `Update Design ${division} :`,
+    `Gambar Selesai : ${sanitizeCount(draft.completedDrawings)}`,
+    `Proofingan Selesai : ${sanitizeCount(draft.completedProofings)}`,
   ]
 
-  const drawingItems = draft.onProcessDrawings.filter((i) => i.customer.trim().length > 0)
-  const matchingItems = draft.onProcessMatchings.filter((i) => i.customer.trim().length > 0)
+  const activeGroups = draft.processGroups.filter((g) => g.title.trim().length > 0)
+  const onProcessLines = ['On Proses']
+  const totalLines: string[] = []
 
-  const onProcessLines = ['On Proses', 'Proses gambar']
-  for (const item of drawingItems) {
-    onProcessLines.push(`- ${item.customer.trim()} : ${sanitizeCount(item.count)}`)
-  }
-  onProcessLines.push('Proses matching')
-  for (const item of matchingItems) {
-    onProcessLines.push(`- ${item.customer.trim()} : ${sanitizeCount(item.count)}`)
-  }
+  for (const group of activeGroups) {
+    const groupTitle = toTitleCase(group.title)
+    const validItems = group.items.filter((i) => i.customer.trim().length > 0)
+    onProcessLines.push(groupTitle)
+    for (const item of validItems) {
+      const customerLabel = toTitleCaseIfAllLowercase(item.customer)
+      onProcessLines.push(`- ${customerLabel} : ${sanitizeCount(item.count)}`)
+    }
 
-  const totalDrawings = sumCustomerItems(drawingItems)
-  const totalMatchings = sumCustomerItems(matchingItems)
+    const totalLabel = toTitleCase(group.totalLabel) || `Total ${groupTitle}`
+    totalLines.push(`${totalLabel} : ${sumCustomerItems(validItems)}`)
+  }
 
   const noteLines = draft.notes
-    .map((n) => n.trim())
+    .map((n) => capitalizeIfAllLowercase(n))
     .filter((n) => n.length > 0)
     .map((n) => `- ${n}`)
 
-  const footerLines = [
-    `Total gambar : ${totalDrawings}`,
-    `Total matching : ${totalMatchings}`,
-    ...noteLines,
-  ]
+  const footerLines = [...totalLines, ...noteLines]
 
   return [headerLines.join('\n'), onProcessLines.join('\n'), footerLines.join('\n')].join('\n\n')
 }

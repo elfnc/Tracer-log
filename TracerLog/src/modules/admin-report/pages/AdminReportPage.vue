@@ -26,10 +26,10 @@ import BaseInput from '@/components/ui/BaseInput.vue'
 import MapItemsEditor from '../components/MapItemsEditor.vue'
 import AdminReportAttachments from '../components/AdminReportAttachments.vue'
 import AdminReportHistory from '../components/AdminReportHistory.vue'
-import DesignRotaryReportTab from '../components/DesignRotaryReportTab.vue'
+import DailyRecapReportTab from '../components/DailyRecapReportTab.vue'
 
 const adminReportStore = useAdminReportStore()
-const activeTab = ref<'map-engraving' | 'design-rotary'>('map-engraving')
+const activeTab = ref<'map-engraving' | 'daily-recap'>('map-engraving')
 
 const todayStr = format(new Date(), 'yyyy-MM-dd')
 const draftReportId = ref<string>(crypto.randomUUID())
@@ -368,16 +368,16 @@ async function handleSharePhotos() {
       <button
         type="button"
         role="tab"
-        :aria-selected="activeTab === 'design-rotary'"
+        :aria-selected="activeTab === 'daily-recap'"
         class="rounded-[8px] px-3 py-1.5 text-xs font-semibold transition-colors cursor-pointer"
         :class="
-          activeTab === 'design-rotary'
+          activeTab === 'daily-recap'
             ? 'bg-primary text-[var(--on-primary)] shadow-2xs'
             : 'text-ink-secondary hover:bg-panel-elevated hover:text-ink'
         "
-        @click="activeTab = 'design-rotary'"
+        @click="activeTab = 'daily-recap'"
       >
-        Laporan Desain &amp; Rotary
+        Laporan Desain &amp; Update
       </button>
     </div>
 
@@ -589,6 +589,6 @@ async function handleSharePhotos() {
     />
     </template>
 
-    <DesignRotaryReportTab v-else @toast="showToast" />
+    <DailyRecapReportTab v-else @toast="showToast" />
   </div>
 </template>

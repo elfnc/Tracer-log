@@ -13,8 +13,8 @@ import type { AdminMapItem } from '../src/modules/admin-report/types/admin-repor
 import {
   aggregateCustomerRecap,
   generateDailyDesignReportText,
-  generateRotaryUpdateReportText,
-} from '../src/modules/admin-report/utils/designRotaryFormatter.ts'
+  generateDivisionUpdateReportText,
+} from '../src/modules/admin-report/utils/dailyRecapFormatter.ts'
 
 console.log('🧪 Starting Critical Validation & Unit Tests for Day 6...\n')
 
@@ -511,7 +511,7 @@ console.log('🧪 Starting Critical Validation & Unit Tests for Day 6...\n')
     reportDate: '2026-12-01', // Selasa, 1 Desember 2026
     designers,
   })
-  assert.ok(designText.startsWith('LAPORAN DESAIN HARI SELASA, 1 DESEMBER 2026'))
+  assert.ok(designText.startsWith('Laporan Desain Hari Selasa, 1 Desember 2026'))
   assert.ok(designText.includes('1. Andre : 2 desain\n   - Cust Saleh : 2 desain'))
   assert.ok(designText.includes('3. Elfrian : 4 desain\n   - Cust Jembes : 1 desain\n   - Cust GP : 3 desain'))
   assert.ok(designText.includes('8. Siswanto : 1 desain\n   - Cust Saleh : 1 desain'))
@@ -522,19 +522,32 @@ console.log('🧪 Starting Critical Validation & Unit Tests for Day 6...\n')
     ),
   )
 
-  const rotaryText = generateRotaryUpdateReportText({
+  const rotaryText = generateDivisionUpdateReportText({
     reportDate: '2026-12-02', // Rabu, 2 Desember 2026
+    divisionLabel: 'rotary',
     completedDrawings: 22,
     completedProofings: 18,
-    onProcessDrawings: [
-      { id: 'p1', customer: 'Saleh', count: 17 },
-      { id: 'p2', customer: 'Jembes', count: 1 },
-      { id: 'p3', customer: 'GP', count: 35 },
-    ],
-    onProcessMatchings: [
-      { id: 'm1', customer: 'Saleh', count: 2 },
-      { id: 'm2', customer: 'Jembes', count: 9 },
-      { id: 'm3', customer: 'GP', count: 8 },
+    processGroups: [
+      {
+        id: 'pg1',
+        title: 'Proses gambar',
+        totalLabel: 'Total gambar',
+        items: [
+          { id: 'p1', customer: 'saleh', count: 17 },
+          { id: 'p2', customer: 'jembes', count: 1 },
+          { id: 'p3', customer: 'GP', count: 35 },
+        ],
+      },
+      {
+        id: 'pg2',
+        title: 'Proses matching',
+        totalLabel: 'Total matching',
+        items: [
+          { id: 'm1', customer: 'Saleh', count: 2 },
+          { id: 'm2', customer: 'Jembes', count: 9 },
+          { id: 'm3', customer: 'GP', count: 8 },
+        ],
+      },
     ],
     notes: ['Gambar baru dan revisi', 'Matching design baru dan tambah CW'],
   })
@@ -542,27 +555,46 @@ console.log('🧪 Starting Critical Validation & Unit Tests for Day 6...\n')
     rotaryText,
     [
       'Rabu, 2 Desember 2026',
-      'Update design rotary :',
-      'Gambar selesai : 22',
-      'Proofingan selesai : 18',
+      'Update Design Rotary :',
+      'Gambar Selesai : 22',
+      'Proofingan Selesai : 18',
       '',
       'On Proses',
-      'Proses gambar',
+      'Proses Gambar',
       '- Saleh : 17',
       '- Jembes : 1',
       '- GP : 35',
-      'Proses matching',
+      'Proses Matching',
       '- Saleh : 2',
       '- Jembes : 9',
       '- GP : 8',
       '',
-      'Total gambar : 53',
-      'Total matching : 19',
+      'Total Gambar : 53',
+      'Total Matching : 19',
       '- Gambar baru dan revisi',
       '- Matching design baru dan tambah CW',
     ].join('\n'),
   )
-  console.log('  ✅ Passed: Design & Rotary report formatting & customer recap verified.')
+
+  const digitalText = generateDivisionUpdateReportText({
+    reportDate: '2026-12-02',
+    divisionLabel: 'digital',
+    completedDrawings: 10,
+    completedProofings: 6,
+    processGroups: [
+      {
+        id: 'dg1',
+        title: 'Proses desain',
+        totalLabel: 'Total desain',
+        items: [{ id: 'd1', customer: 'GP', count: 12 }],
+      },
+    ],
+    notes: ['Prioritas order baru'],
+  })
+  assert.ok(digitalText.includes('Update Design Digital :'))
+  assert.ok(digitalText.includes('Proses Desain\n- GP : 12'))
+  assert.ok(digitalText.includes('Total Desain : 12'))
+  console.log('  ✅ Passed: Design & Division (Rotary/Digital) report formatting & customer recap verified.')
 }
 
 console.log('\n🎉 ALL CRITICAL VALIDATIONS AND UNIT TESTS PASSED!')

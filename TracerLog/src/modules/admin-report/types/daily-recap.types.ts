@@ -15,12 +15,19 @@ export interface DailyDesignReportDraft {
   designers: DesignerBreakdownItem[]
 }
 
-export interface RotaryUpdateReportDraft {
+export interface ProcessGroupItem {
+  id: string
+  title: string // e.g. 'Proses gambar', 'Proses matching', 'Proses layout'
+  totalLabel: string // e.g. 'Total gambar', 'Total matching'
+  items: CustomerCountItem[]
+}
+
+export interface DivisionUpdateReportDraft {
   reportDate: string // YYYY-MM-DD
+  divisionLabel: string // e.g. 'rotary', 'digital'
   completedDrawings: number
   completedProofings: number
-  onProcessDrawings: CustomerCountItem[]
-  onProcessMatchings: CustomerCountItem[]
+  processGroups: ProcessGroupItem[]
   notes: string[]
 }
 
@@ -29,7 +36,7 @@ export interface CustomerRecapRow {
   total: number
 }
 
-export interface DesignRotaryStorageState {
+export interface DailyRecapStorageState {
   designDraft: DailyDesignReportDraft
-  rotaryDraft: RotaryUpdateReportDraft
+  divisionDraft: DivisionUpdateReportDraft
 }

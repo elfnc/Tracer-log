@@ -15,48 +15,55 @@ import BaseButton from '@/components/ui/BaseButton.vue'
 import BaseInput from '@/components/ui/BaseInput.vue'
 import type {
   CustomerCountItem,
-  DesignRotaryStorageState,
-} from '../types/design-rotary.types'
+  DailyRecapStorageState,
+} from '../types/daily-recap.types'
 import {
   DEFAULT_CUSTOMER_NAMES,
-  loadDesignRotaryState,
+  DEFAULT_PROCESS_CUSTOMERS,
+  DIVISION_PRESETS,
+  loadDailyRecapState,
   resetCountsKeepStructure,
-  saveDesignRotaryState,
-} from '../utils/designRotaryDefaults'
+  saveDailyRecapState,
+} from '../utils/dailyRecapDefaults'
 import {
   aggregateCustomerRecap,
   generateDailyDesignReportText,
-  generateRotaryUpdateReportText,
+  generateDivisionUpdateReportText,
   getDesignerTotal,
   sanitizeCount,
   sumCustomerItems,
-} from '../utils/designRotaryFormatter'
+} from '../utils/dailyRecapFormatter'
 
 const emit = defineEmits<{
   (e: 'toast', message: string): void
 }>()
 
-const state = ref<DesignRotaryStorageState>(loadDesignRotaryState())
-const copiedKey = ref<'design' | 'rotary' | 'all' | null>(null)
+const state = ref<DailyRecapStorageState>(loadDailyRecapState())
+const copiedKey = ref<'design' | 'division' | 'all' | null>(null)
 
 watch(
   state,
   (next) => {
-    saveDesignRotaryState(next)
+    saveDailyRecapState(next)
   },
   { deep: true },
 )
 
 const designRecap = computed(() => aggregateCustomerRecap(state.value.designDraft.designers))
-const totalOnProcessDrawings = computed(() =>
-  sumCustomerItems(state.value.rotaryDraft.onProcessDrawings),
-)
-const totalOnProcessMatchings = computed(() =>
-  sumCustomerItems(state.value.rotaryDraft.onProcessMatchings),
+const processSummaries = computed(() =>
+  state.value.divisionDraft.processGroups
+    .filter((g) => g.title.trim().length > 0)
+    .map((g) => ({
+      id: g.id,
+      label: g.totalLabel.trim() || g.title.trim(),
+      total: sumCustomerItems(g.items),
+    })),
 )
 
 const generatedDesignText = computed(() => generateDailyDesignReportText(state.value.designDraft))
-const generatedRotaryText = computed(() => generateRotaryUpdateReportText(state.value.rotaryDraft))
+const generatedDivisionText = computed(() =>
+  generateDivisionUpdateReportText(state.value.divisionDraft),
+)
 
 function addDesigner() {
   state.value.designDraft.designers.push({
@@ -94,28 +101,49 @@ function stepCount(item: CustomerCountItem, delta: number) {
   item.count = sanitizeCount((item.count || 0) + delta)
 }
 
-function stepRotaryMetric(field: 'completedDrawings' | 'completedProofings', delta: number) {
-  state.value.rotaryDraft[field] = sanitizeCount((state.value.rotaryDraft[field] || 0) + delta)
+function stepDivisionMetric(field: 'completedDrawings' | 'completedProofings', delta: number) {
+  state.value.divisionDraft[field] = sanitizeCount((state.value.divisionDraft[field] || 0) + delta)
 }
 
-function addRotaryProcessRow(target: 'onProcessDrawings' | 'onProcessMatchings') {
-  state.value.rotaryDraft[target].push({
+function addProcessGroup() {
+  state.value.divisionDraft.processGroups.push({
+    id: crypto.randomUUID(),
+    title: 'Proses Baru',
+    totalLabel: 'Total Proses',
+    items: DEFAULT_PROCESS_CUSTOMERS.map((customer) => ({
+      id: crypto.randomUUID(),
+      customer,
+      count: 0,
+    })),
+  })
+}
+
+function removeProcessGroup(groupIndex: number) {
+  state.value.divisionDraft.processGroups.splice(groupIndex, 1)
+}
+
+function addProcessRow(groupIndex: number) {
+  const group = state.value.divisionDraft.processGroups[groupIndex]
+  if (!group) return
+  group.items.push({
     id: crypto.randomUUID(),
     customer: '',
     count: 0,
   })
 }
 
-function removeRotaryProcessRow(target: 'onProcessDrawings' | 'onProcessMatchings', index: number) {
-  state.value.rotaryDraft[target].splice(index, 1)
+function removeProcessRow(groupIndex: number, itemIndex: number) {
+  const group = state.value.divisionDraft.processGroups[groupIndex]
+  if (!group) return
+  group.items.splice(itemIndex, 1)
 }
 
-function addRotaryNote() {
-  state.value.rotaryDraft.notes.push('')
+function addDivisionNote() {
+  state.value.divisionDraft.notes.push('')
 }
 
-function removeRotaryNote(index: number) {
-  state.value.rotaryDraft.notes.splice(index, 1)
+function removeDivisionNote(index: number) {
+  state.value.divisionDraft.notes.splice(index, 1)
 }
 
 function handleResetCounts() {
@@ -123,13 +151,13 @@ function handleResetCounts() {
   emit('toast', 'Angka laporan hari ini direset ke 0 (daftar nama tetap tersimpan).')
 }
 
-async function copyText(kind: 'design' | 'rotary' | 'all') {
+async function copyText(kind: 'design' | 'division' | 'all') {
   const text =
     kind === 'design'
       ? generatedDesignText.value
-      : kind === 'rotary'
-        ? generatedRotaryText.value
-        : `${generatedDesignText.value}\n\n${generatedRotaryText.value}`
+      : kind === 'division'
+        ? generatedDivisionText.value
+        : `${generatedDesignText.value}\n\n${generatedDivisionText.value}`
 
   try {
     await navigator.clipboard.writeText(text)
@@ -138,8 +166,8 @@ async function copyText(kind: 'design' | 'rotary' | 'all') {
       'toast',
       kind === 'design'
         ? 'Laporan Desain berhasil disalin!'
-        : kind === 'rotary'
-          ? 'Update Design Rotary berhasil disalin!'
+        : kind === 'division'
+          ? 'Update Design berhasil disalin!'
           : 'Kedua laporan berhasil disalin!',
     )
     setTimeout(() => {
@@ -308,45 +336,84 @@ async function copyText(kind: 'design' | 'rotary' | 'all') {
         </div>
       </section>
 
-      <!-- Section 2: Update Design Rotary -->
+      <!-- Section 2: Update Design (Rotary / Digital / Custom) -->
       <section class="glass-card rounded-[12px] p-4 sm:p-5 space-y-4">
         <div class="flex flex-wrap items-center justify-between gap-2 border-b border-line pb-3">
           <div class="flex items-center gap-2">
             <Settings2 class="size-4 text-primary" />
             <div>
-              <h2 class="text-sm font-semibold text-ink">Update Design Rotary</h2>
+              <h2 class="text-sm font-semibold text-ink">
+                Update Design ({{ state.divisionDraft.divisionLabel || 'Rotary' }})
+              </h2>
               <p class="text-[11px] text-muted">
-                Catat hasil selesai dan antrean on-proses gambar &amp; matching per customer.
+                Fleksibel untuk divisi Rotary, Digital, maupun kategori proses kustom.
               </p>
             </div>
           </div>
+
+          <BaseButton type="button" size="sm" variant="secondary" @click="addProcessGroup">
+            <Plus class="size-3.5" />
+            <span>Tambah Grup Proses</span>
+          </BaseButton>
         </div>
 
-        <div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
+        <!-- Division Preset & Input -->
+        <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <div class="space-y-1.5">
+            <label class="block text-xs font-medium text-ink-secondary">Divisi / Kategori</label>
+            <div class="flex items-center gap-2">
+              <div class="inline-flex shrink-0 rounded-[8px] border border-line bg-panel p-0.5">
+                <button
+                  v-for="preset in DIVISION_PRESETS"
+                  :key="preset"
+                  type="button"
+                  class="rounded-[6px] px-2.5 py-1 text-[11px] font-semibold capitalize transition-colors cursor-pointer"
+                  :class="
+                    state.divisionDraft.divisionLabel.trim().toLowerCase() === preset.toLowerCase()
+                      ? 'bg-primary text-[var(--on-primary)]'
+                      : 'text-ink-secondary hover:text-ink'
+                  "
+                  @click="state.divisionDraft.divisionLabel = preset"
+                >
+                  {{ preset }}
+                </button>
+              </div>
+              <input
+                v-model="state.divisionDraft.divisionLabel"
+                type="text"
+                placeholder="Rotary / Digital"
+                aria-label="Nama divisi update design"
+                class="w-full min-w-0 rounded-[8px] border border-line bg-app px-2.5 py-1.5 text-xs font-medium text-ink placeholder:text-muted focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
+              />
+            </div>
+          </div>
+
           <BaseInput
-            v-model="state.rotaryDraft.reportDate"
+            v-model="state.divisionDraft.reportDate"
             label="Tanggal Update"
             type="date"
           />
+        </div>
 
+        <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <div class="space-y-1.5">
             <label class="block text-xs font-medium text-ink-secondary">Gambar selesai</label>
             <div class="flex items-center rounded-[8px] border border-line bg-app">
               <button
                 type="button"
                 class="flex size-9 items-center justify-center text-muted hover:text-ink cursor-pointer"
-                @click="stepRotaryMetric('completedDrawings', -1)"
+                @click="stepDivisionMetric('completedDrawings', -1)"
               >
                 <Minus class="size-3.5" />
               </button>
               <input
-                :value="state.rotaryDraft.completedDrawings"
+                :value="state.divisionDraft.completedDrawings"
                 type="number"
                 min="0"
                 aria-label="Gambar selesai"
                 class="w-full bg-transparent text-center text-sm font-bold tabular-nums text-ink focus:outline-none"
                 @input="
-                  state.rotaryDraft.completedDrawings = sanitizeCount(
+                  state.divisionDraft.completedDrawings = sanitizeCount(
                     Number(($event.target as HTMLInputElement).value),
                   )
                 "
@@ -354,7 +421,7 @@ async function copyText(kind: 'design' | 'rotary' | 'all') {
               <button
                 type="button"
                 class="flex size-9 items-center justify-center text-muted hover:text-ink cursor-pointer"
-                @click="stepRotaryMetric('completedDrawings', 1)"
+                @click="stepDivisionMetric('completedDrawings', 1)"
               >
                 <Plus class="size-3.5" />
               </button>
@@ -367,18 +434,18 @@ async function copyText(kind: 'design' | 'rotary' | 'all') {
               <button
                 type="button"
                 class="flex size-9 items-center justify-center text-muted hover:text-ink cursor-pointer"
-                @click="stepRotaryMetric('completedProofings', -1)"
+                @click="stepDivisionMetric('completedProofings', -1)"
               >
                 <Minus class="size-3.5" />
               </button>
               <input
-                :value="state.rotaryDraft.completedProofings"
+                :value="state.divisionDraft.completedProofings"
                 type="number"
                 min="0"
                 aria-label="Proofingan selesai"
                 class="w-full bg-transparent text-center text-sm font-bold tabular-nums text-ink focus:outline-none"
                 @input="
-                  state.rotaryDraft.completedProofings = sanitizeCount(
+                  state.divisionDraft.completedProofings = sanitizeCount(
                     Number(($event.target as HTMLInputElement).value),
                   )
                 "
@@ -386,7 +453,7 @@ async function copyText(kind: 'design' | 'rotary' | 'all') {
               <button
                 type="button"
                 class="flex size-9 items-center justify-center text-muted hover:text-ink cursor-pointer"
-                @click="stepRotaryMetric('completedProofings', 1)"
+                @click="stepDivisionMetric('completedProofings', 1)"
               >
                 <Plus class="size-3.5" />
               </button>
@@ -394,22 +461,47 @@ async function copyText(kind: 'design' | 'rotary' | 'all') {
           </div>
         </div>
 
-        <!-- On Proses Grid -->
+        <!-- Flexible On Proses Groups -->
         <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
-          <!-- Proses gambar -->
-          <div class="rounded-[10px] border border-line bg-panel/75 p-3 space-y-2.5">
+          <div
+            v-for="(group, gIdx) in state.divisionDraft.processGroups"
+            :key="group.id"
+            class="rounded-[10px] border border-line bg-panel/75 p-3 space-y-2.5"
+          >
             <div class="flex items-center justify-between gap-2">
-              <h3 class="text-xs font-semibold text-ink">On Proses — Proses gambar</h3>
+              <input
+                v-model="group.title"
+                type="text"
+                placeholder="Nama proses (cth: Proses gambar)"
+                aria-label="Nama grup proses"
+                class="flex-1 min-w-0 rounded-[6px] border border-line bg-app px-2 py-1 text-xs font-semibold text-ink focus:border-primary focus:outline-none"
+              />
               <span
-                class="rounded-full bg-primary-light px-2 py-0.5 text-[11px] font-bold tabular-nums text-primary"
+                class="shrink-0 rounded-full bg-primary-light px-2 py-0.5 text-[11px] font-bold tabular-nums text-primary"
               >
-                Total: {{ totalOnProcessDrawings }}
+                {{ sumCustomerItems(group.items) }}
               </span>
+              <button
+                type="button"
+                title="Hapus grup proses"
+                class="flex size-7 shrink-0 items-center justify-center rounded-[6px] border border-line bg-panel text-muted hover:bg-[var(--danger-soft)] hover:text-[var(--danger)] cursor-pointer"
+                @click="removeProcessGroup(gIdx)"
+              >
+                <Trash2 class="size-3" />
+              </button>
             </div>
+
+            <input
+              v-model="group.totalLabel"
+              type="text"
+              placeholder="Label total (cth: Total gambar)"
+              aria-label="Label total grup proses"
+              class="w-full rounded-[6px] border border-line/80 bg-app/70 px-2 py-1 text-[11px] text-ink-secondary placeholder:text-muted focus:border-primary focus:outline-none"
+            />
 
             <div class="space-y-2">
               <div
-                v-for="(item, idx) in state.rotaryDraft.onProcessDrawings"
+                v-for="(item, idx) in group.items"
                 :key="item.id"
                 class="flex items-center gap-2"
               >
@@ -418,7 +510,7 @@ async function copyText(kind: 'design' | 'rotary' | 'all') {
                   type="text"
                   list="design-customer-suggestions"
                   placeholder="Customer"
-                  aria-label="Customer proses gambar"
+                  aria-label="Customer proses"
                   class="flex-1 min-w-0 rounded-[6px] border border-line bg-app px-2.5 py-1.5 text-xs text-ink placeholder:text-muted focus:border-primary focus:outline-none"
                 />
                 <div class="flex items-center rounded-[6px] border border-line bg-app">
@@ -433,7 +525,7 @@ async function copyText(kind: 'design' | 'rotary' | 'all') {
                     :value="item.count"
                     type="number"
                     min="0"
-                    aria-label="Jumlah proses gambar"
+                    aria-label="Jumlah proses"
                     class="w-11 bg-transparent text-center text-xs font-bold tabular-nums text-ink focus:outline-none"
                     @input="
                       item.count = sanitizeCount(
@@ -453,7 +545,7 @@ async function copyText(kind: 'design' | 'rotary' | 'all') {
                   type="button"
                   title="Hapus baris"
                   class="flex size-7 items-center justify-center rounded-[6px] border border-line bg-panel text-muted hover:bg-[var(--danger-soft)] hover:text-[var(--danger)] cursor-pointer"
-                  @click="removeRotaryProcessRow('onProcessDrawings', idx)"
+                  @click="removeProcessRow(gIdx, idx)"
                 >
                   <Trash2 class="size-3" />
                 </button>
@@ -463,81 +555,7 @@ async function copyText(kind: 'design' | 'rotary' | 'all') {
             <button
               type="button"
               class="inline-flex items-center gap-1 text-[11px] font-medium text-primary hover:underline cursor-pointer"
-              @click="addRotaryProcessRow('onProcessDrawings')"
-            >
-              <Plus class="size-3" />
-              <span>Tambah Customer</span>
-            </button>
-          </div>
-
-          <!-- Proses matching -->
-          <div class="rounded-[10px] border border-line bg-panel/75 p-3 space-y-2.5">
-            <div class="flex items-center justify-between gap-2">
-              <h3 class="text-xs font-semibold text-ink">On Proses — Proses matching</h3>
-              <span
-                class="rounded-full bg-primary-light px-2 py-0.5 text-[11px] font-bold tabular-nums text-primary"
-              >
-                Total: {{ totalOnProcessMatchings }}
-              </span>
-            </div>
-
-            <div class="space-y-2">
-              <div
-                v-for="(item, idx) in state.rotaryDraft.onProcessMatchings"
-                :key="item.id"
-                class="flex items-center gap-2"
-              >
-                <input
-                  v-model="item.customer"
-                  type="text"
-                  list="design-customer-suggestions"
-                  placeholder="Customer"
-                  aria-label="Customer proses matching"
-                  class="flex-1 min-w-0 rounded-[6px] border border-line bg-app px-2.5 py-1.5 text-xs text-ink placeholder:text-muted focus:border-primary focus:outline-none"
-                />
-                <div class="flex items-center rounded-[6px] border border-line bg-app">
-                  <button
-                    type="button"
-                    class="flex size-7 items-center justify-center text-muted hover:text-ink cursor-pointer"
-                    @click="stepCount(item, -1)"
-                  >
-                    <Minus class="size-3" />
-                  </button>
-                  <input
-                    :value="item.count"
-                    type="number"
-                    min="0"
-                    aria-label="Jumlah proses matching"
-                    class="w-11 bg-transparent text-center text-xs font-bold tabular-nums text-ink focus:outline-none"
-                    @input="
-                      item.count = sanitizeCount(
-                        Number(($event.target as HTMLInputElement).value),
-                      )
-                    "
-                  />
-                  <button
-                    type="button"
-                    class="flex size-7 items-center justify-center text-muted hover:text-ink cursor-pointer"
-                    @click="stepCount(item, 1)"
-                  >
-                    <Plus class="size-3" />
-                  </button>
-                </div>
-                <button
-                  type="button"
-                  title="Hapus baris"
-                  class="flex size-7 items-center justify-center rounded-[6px] border border-line bg-panel text-muted hover:bg-[var(--danger-soft)] hover:text-[var(--danger)] cursor-pointer"
-                  @click="removeRotaryProcessRow('onProcessMatchings', idx)"
-                >
-                  <Trash2 class="size-3" />
-                </button>
-              </div>
-            </div>
-
-            <button
-              type="button"
-              class="inline-flex items-center gap-1 text-[11px] font-medium text-primary hover:underline cursor-pointer"
-              @click="addRotaryProcessRow('onProcessMatchings')"
+              @click="addProcessRow(gIdx)"
             >
               <Plus class="size-3" />
               <span>Tambah Customer</span>
@@ -552,7 +570,7 @@ async function copyText(kind: 'design' | 'rotary' | 'all') {
             <button
               type="button"
               class="inline-flex items-center gap-1 text-[11px] font-medium text-primary hover:underline cursor-pointer"
-              @click="addRotaryNote"
+              @click="addDivisionNote"
             >
               <Plus class="size-3" />
               <span>Tambah Catatan</span>
@@ -561,22 +579,22 @@ async function copyText(kind: 'design' | 'rotary' | 'all') {
 
           <div class="space-y-2">
             <div
-              v-for="(_, nIdx) in state.rotaryDraft.notes"
+              v-for="(_, nIdx) in state.divisionDraft.notes"
               :key="nIdx"
               class="flex items-center gap-2"
             >
               <input
-                v-model="state.rotaryDraft.notes[nIdx]"
+                v-model="state.divisionDraft.notes[nIdx]"
                 type="text"
                 placeholder="Catatan..."
-                aria-label="Catatan rotary"
+                aria-label="Catatan update design"
                 class="flex-1 rounded-[6px] border border-line bg-app px-2.5 py-1.5 text-xs text-ink placeholder:text-muted focus:border-primary focus:outline-none"
               />
               <button
                 type="button"
                 title="Hapus catatan"
                 class="flex size-7 items-center justify-center rounded-[6px] border border-line bg-panel text-muted hover:bg-[var(--danger-soft)] hover:text-[var(--danger)] cursor-pointer"
-                @click="removeRotaryNote(nIdx)"
+                @click="removeDivisionNote(nIdx)"
               >
                 <Trash2 class="size-3" />
               </button>
@@ -609,26 +627,23 @@ async function copyText(kind: 'design' | 'rotary' | 'all') {
           >
             Cust {{ row.customer }}: {{ row.total }}
           </span>
-          <span
-            v-if="designRecap.rows.length === 0"
-            class="text-[11px] text-muted"
-          >
+          <span v-if="designRecap.rows.length === 0" class="text-[11px] text-muted">
             Belum ada jumlah desain terisi.
           </span>
         </div>
 
-        <div class="grid grid-cols-3 gap-2 text-xs">
+        <div class="grid grid-cols-2 sm:grid-cols-3 gap-2 text-xs">
           <div class="rounded-[8px] border border-line bg-panel-elevated/50 px-2.5 py-2">
             <span class="text-[10px] text-muted block">Total Desain</span>
             <strong class="text-sm font-bold tabular-nums text-ink">{{ designRecap.grandTotal }}</strong>
           </div>
-          <div class="rounded-[8px] border border-line bg-panel-elevated/50 px-2.5 py-2">
-            <span class="text-[10px] text-muted block">Total Gambar</span>
-            <strong class="text-sm font-bold tabular-nums text-ink">{{ totalOnProcessDrawings }}</strong>
-          </div>
-          <div class="rounded-[8px] border border-line bg-panel-elevated/50 px-2.5 py-2">
-            <span class="text-[10px] text-muted block">Total Matching</span>
-            <strong class="text-sm font-bold tabular-nums text-ink">{{ totalOnProcessMatchings }}</strong>
+          <div
+            v-for="summary in processSummaries"
+            :key="summary.id"
+            class="rounded-[8px] border border-line bg-panel-elevated/50 px-2.5 py-2"
+          >
+            <span class="text-[10px] text-muted block truncate">{{ summary.label }}</span>
+            <strong class="text-sm font-bold tabular-nums text-ink">{{ summary.total }}</strong>
           </div>
         </div>
       </section>
@@ -654,15 +669,15 @@ async function copyText(kind: 'design' | 'rotary' | 'all') {
         </div>
       </section>
 
-      <!-- Preview 2: Update Design Rotary -->
+      <!-- Preview 2: Update Design (Rotary / Digital) -->
       <section class="glass-card rounded-[12px] overflow-hidden">
         <div class="flex items-center justify-between border-b border-line bg-panel-elevated/60 px-4 py-2.5">
           <span class="text-xs font-semibold uppercase tracking-wider text-ink">
-            Preview Update Rotary
+            Preview Update ({{ state.divisionDraft.divisionLabel || 'Rotary' }})
           </span>
-          <BaseButton type="button" size="sm" variant="primary" @click="copyText('rotary')">
-            <component :is="copiedKey === 'rotary' ? Check : Copy" class="size-3.5" />
-            <span>{{ copiedKey === 'rotary' ? 'Tersalin!' : 'Salin Rotary' }}</span>
+          <BaseButton type="button" size="sm" variant="primary" @click="copyText('division')">
+            <component :is="copiedKey === 'division' ? Check : Copy" class="size-3.5" />
+            <span>{{ copiedKey === 'division' ? 'Tersalin!' : 'Salin Update' }}</span>
           </BaseButton>
         </div>
 
@@ -670,7 +685,7 @@ async function copyText(kind: 'design' | 'rotary' | 'all') {
           <div
             class="max-h-72 overflow-y-auto rounded-[8px] border border-line/80 bg-panel p-3.5 font-mono text-xs leading-relaxed text-ink select-text"
           >
-            <pre class="font-mono whitespace-pre-wrap break-words">{{ generatedRotaryText }}</pre>
+            <pre class="font-mono whitespace-pre-wrap break-words">{{ generatedDivisionText }}</pre>
           </div>
         </div>
 
