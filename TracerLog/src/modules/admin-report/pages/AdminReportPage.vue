@@ -27,9 +27,10 @@ import MapItemsEditor from '../components/MapItemsEditor.vue'
 import AdminReportAttachments from '../components/AdminReportAttachments.vue'
 import AdminReportHistory from '../components/AdminReportHistory.vue'
 import DailyRecapReportTab from '../components/DailyRecapReportTab.vue'
+import DesignMatchingReportTab from '../components/DesignMatchingReportTab.vue'
 
 const adminReportStore = useAdminReportStore()
-const activeTab = ref<'map-engraving' | 'daily-recap'>('map-engraving')
+const activeTab = ref<'map-engraving' | 'daily-recap' | 'design-matching'>('map-engraving')
 
 const todayStr = format(new Date(), 'yyyy-MM-dd')
 const draftReportId = ref<string>(crypto.randomUUID())
@@ -379,6 +380,20 @@ async function handleSharePhotos() {
       >
         Laporan Desain &amp; Update
       </button>
+      <button
+        type="button"
+        role="tab"
+        :aria-selected="activeTab === 'design-matching'"
+        class="rounded-[8px] px-3 py-1.5 text-xs font-semibold transition-colors cursor-pointer"
+        :class="
+          activeTab === 'design-matching'
+            ? 'bg-primary text-[var(--on-primary)] shadow-2xs'
+            : 'text-ink-secondary hover:bg-panel-elevated hover:text-ink'
+        "
+        @click="activeTab = 'design-matching'"
+      >
+        Design &amp; Color Matching
+      </button>
     </div>
 
     <template v-if="activeTab === 'map-engraving'">
@@ -589,6 +604,7 @@ async function handleSharePhotos() {
     />
     </template>
 
-    <DailyRecapReportTab v-else @toast="showToast" />
+    <DailyRecapReportTab v-else-if="activeTab === 'daily-recap'" @toast="showToast" />
+    <DesignMatchingReportTab v-else @toast="showToast" />
   </div>
 </template>
