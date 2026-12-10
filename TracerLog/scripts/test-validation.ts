@@ -15,6 +15,12 @@ import {
   generateDailyDesignReportText,
   generateDivisionUpdateReportText,
 } from '../src/modules/admin-report/utils/dailyRecapFormatter.ts'
+import {
+  calculateCalendarDays,
+  computeMonthlyPerformance,
+  computeOrderRowMetrics,
+  generateDesignMatchingWhatsAppText,
+} from '../src/modules/admin-report/utils/designMatchingFormatter.ts'
 
 console.log('🧪 Starting Critical Validation & Unit Tests for Day 6...\n')
 
@@ -595,6 +601,75 @@ console.log('🧪 Starting Critical Validation & Unit Tests for Day 6...\n')
   assert.ok(digitalText.includes('Proses Desain\n- GP : 12'))
   assert.ok(digitalText.includes('Total Desain : 12'))
   console.log('  ✅ Passed: Design & Division (Rotary/Digital) report formatting & customer recap verified.')
+}
+
+// 13. Test Design & Color Matching Duration, Monthly Averages & WA Summary
+{
+  console.log('\nTest 13: Design & Color Matching calculations & WA summary...')
+  assert.strictEqual(calculateCalendarDays('2026-12-03', '2026-12-05'), 2)
+  assert.strictEqual(calculateCalendarDays('2026-12-05', '2026-12-03'), null)
+
+  const currentItems = [
+    {
+      id: 'o1',
+      designType: 'R' as const,
+      designNumber: '001',
+      orderReceivedDate: '2026-12-03',
+      designDoneDate: '2026-12-05',
+      matchingDoneDate: '2026-12-09',
+      order: 0,
+    },
+    {
+      id: 'o2',
+      designType: 'S' as const,
+      designNumber: '002',
+      orderReceivedDate: '2026-12-04',
+      designDoneDate: '2026-12-06',
+      matchingDoneDate: '2026-12-08',
+      order: 1,
+    },
+    {
+      id: 'o3',
+      designType: 'D' as const,
+      designNumber: '003',
+      orderReceivedDate: '2026-12-05',
+      designDoneDate: '2026-12-07',
+      matchingDoneDate: '', // belum selesai matching
+      order: 2,
+    },
+  ]
+
+  const row1 = computeOrderRowMetrics(currentItems[0]!)
+  assert.strictEqual(row1.fullCode, 'R-001')
+  assert.strictEqual(row1.designDuration, 2)
+  assert.strictEqual(row1.matchingDuration, 4)
+  assert.strictEqual(row1.totalLeadTime, 6)
+  assert.strictEqual(row1.isMatchingCompleted, true)
+
+  const row3 = computeOrderRowMetrics(currentItems[2]!)
+  assert.strictEqual(row3.designDuration, 2)
+  assert.strictEqual(row3.matchingDuration, null)
+  assert.strictEqual(row3.totalLeadTime, null)
+  assert.strictEqual(row3.isMatchingCompleted, false)
+
+  const metrics = computeMonthlyPerformance('2026-12-09', currentItems, [])
+  assert.strictEqual(metrics.completedMatchingToday, 2)
+  assert.strictEqual(metrics.avgDesignDaysMonth, 2)
+  assert.strictEqual(metrics.avgMatchingDaysMonth, 3)
+  assert.strictEqual(metrics.avgTotalLeadTimeMonth, 5)
+
+  const waText = generateDesignMatchingWhatsAppText('2026-12-09', {
+    completedMatchingToday: 3,
+    avgDesignDaysMonth: 2.5,
+    avgMatchingDaysMonth: 3,
+    avgTotalLeadTimeMonth: 5.5,
+  })
+  assert.ok(waText.includes('*LAPORAN HARIAN DESIGN & COLOR MATCHING*\nRabu, 9 Desember 2026'))
+  assert.ok(waText.includes('Total 3 order selesai matching.'))
+  assert.ok(waText.includes('- Rata-rata durasi desain bulan ini: 2,5 hari'))
+  assert.ok(waText.includes('- Rata-rata durasi matching bulan ini: 3 hari'))
+  assert.ok(waText.includes('- Rata-rata total lead time: 5,5 hari'))
+  console.log('  ✅ Passed: Design & Color Matching calculations & WA summary verified.')
 }
 
 console.log('\n🎉 ALL CRITICAL VALIDATIONS AND UNIT TESTS PASSED!')

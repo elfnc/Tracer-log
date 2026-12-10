@@ -4,6 +4,7 @@ import type {
   AdminReport,
   AdminReportAttachment,
 } from '@/modules/admin-report/types/admin-report.types'
+import type { DesignMatchingReport } from '@/modules/admin-report/types/design-matching.types'
 
 export class TracerLogDatabase extends Dexie {
   works!: EntityTable<Work, 'id'>
@@ -12,6 +13,7 @@ export class TracerLogDatabase extends Dexie {
   adminReports!: EntityTable<AdminReport, 'id'>
   workAttachments!: EntityTable<WorkAttachment, 'id'>
   adminReportAttachments!: EntityTable<AdminReportAttachment, 'id'>
+  designMatchingReports!: EntityTable<DesignMatchingReport, 'id'>
 
   constructor() {
     super('tracerlog_db')
@@ -122,6 +124,17 @@ export class TracerLogDatabase extends Dexie {
       adminReports: 'id, startDate, endDate, createdAt, updatedAt',
       workAttachments: 'id, workId, createdAt',
       adminReportAttachments: 'id, reportId, createdAt',
+    })
+
+    // v8: tambah table designMatchingReports untuk Laporan Harian Design & Color Matching
+    this.version(8).stores({
+      works: 'id, rNumber, customer, status, workDate, createdAt, updatedAt',
+      profiles: 'id',
+      dailyReports: 'id, reportDate, createdAt',
+      adminReports: 'id, startDate, endDate, createdAt, updatedAt',
+      workAttachments: 'id, workId, createdAt',
+      adminReportAttachments: 'id, reportId, createdAt',
+      designMatchingReports: 'id, reportDate, createdAt, updatedAt',
     })
   }
 }
