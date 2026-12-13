@@ -9,11 +9,10 @@ export type { BackupPayload, BackupValidationResult, RestoreMode } from './backu
  * Mengambil seluruh data aplikasi dari IndexedDB untuk dibackup.
  */
 export async function createBackupPayload(): Promise<BackupPayload> {
-  const [works, profiles, dailyReports, adminReports] = await Promise.all([
+  const [works, profiles, dailyReports] = await Promise.all([
     db.works.toArray(),
     db.profiles.toArray(),
     db.dailyReports.toArray(),
-    db.adminReports.toArray(),
   ])
 
   return {
@@ -24,7 +23,6 @@ export async function createBackupPayload(): Promise<BackupPayload> {
       works,
       profiles,
       dailyReports,
-      adminReports,
     },
   }
 }
@@ -53,32 +51,19 @@ export function downloadBackupJson(payload: BackupPayload): string {
  * Memulihkan data backup ke IndexedDB secara atomik dalam satu transaksi.
  */
 export async function restoreBackup(payload: BackupPayload, mode: RestoreMode): Promise<void> {
-  await db.transaction(
-    'rw',
-    [db.works, db.profiles, db.dailyReports, db.adminReports, db.adminReportAttachments],
-    async () => {
-      if (mode === 'replace') {
-        await Promise.all([
-          db.works.clear(),
-          db.profiles.clear(),
-          db.dailyReports.clear(),
-          db.adminReports.clear(),
-          db.adminReportAttachments.clear(),
-        ])
-      }
+  await db.transaction('rw', [db.works, db.profiles, db.dailyReports], async () => {
+    if (mode === 'replace') {
+      await Promise.all([db.works.clear(), db.profiles.clear(), db.dailyReports.clear()])
+    }
 
-      if (payload.data.works.length > 0) {
-        await db.works.bulkPut(payload.data.works)
-      }
-      if (payload.data.profiles.length > 0) {
-        await db.profiles.bulkPut(payload.data.profiles)
-      }
-      if (payload.data.dailyReports.length > 0) {
-        await db.dailyReports.bulkPut(payload.data.dailyReports)
-      }
-      if (payload.data.adminReports && payload.data.adminReports.length > 0) {
-        await db.adminReports.bulkPut(payload.data.adminReports)
-      }
-    },
-  )
+    if (payload.data.works.length > 0) {
+      await db.works.bulkPut(payload.data.works)
+    }
+    if (payload.data.profiles.length > 0) {
+      await db.profiles.bulkPut(payload.data.profiles)
+    }
+    if (payload.data.dailyReports.length > 0) {
+      await db.dailyReports.bulkPut(payload.data.dailyReports)
+    }
+  })
 }

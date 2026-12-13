@@ -4,7 +4,6 @@ import { useRoute } from 'vue-router'
 import {
   ClipboardList,
   Columns3,
-  FileSpreadsheet,
   History,
   LayoutDashboard,
   Menu,
@@ -38,7 +37,6 @@ const navItems = [
   { to: '/', label: 'Dashboard', icon: LayoutDashboard },
   { to: '/workspace', label: 'Workspace', icon: Columns3 },
   { to: '/history', label: 'Work History', icon: History },
-  { to: '/admin-report', label: 'Admin Report', icon: FileSpreadsheet },
 ]
 </script>
 
