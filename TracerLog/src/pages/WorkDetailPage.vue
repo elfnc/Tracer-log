@@ -4,8 +4,8 @@ import { useRoute, useRouter } from 'vue-router'
 import { ArrowLeft, Trash2, AlertTriangle, Clock, Check, Save } from '@lucide/vue'
 import { format } from 'date-fns'
 import { id as idLocale } from 'date-fns/locale'
-import type { DesignType, Work, WorkStatus } from '@/types'
-import { DESIGN_TYPES, WORK_STATUSES } from '@/types'
+import type { DesignType, TaskType, Work, WorkStatus } from '@/types'
+import { DESIGN_TYPES, WORK_STATUSES, WORK_STATUS_LABELS } from '@/types'
 import { workRepository } from '@/repositories/workRepository'
 import { useWorkStore } from '@/stores/workStore'
 import BaseButton from '@/components/ui/BaseButton.vue'
@@ -26,6 +26,8 @@ const saveSuccess = ref(false)
 const isConfirmingDelete = ref(false)
 
 const form = reactive<{
+  taskType: TaskType
+  title: string
   designType: DesignType
   rNumber: string
   customer: string
@@ -34,16 +36,21 @@ const form = reactive<{
   description: string
   notes: string
 }>({
+  taskType: 'design',
+  title: '',
   designType: 'R',
   rNumber: '',
   customer: '',
-  status: 'PROGRESS',
+  status: 'TODO',
   workDate: '',
   description: '',
   notes: '',
 })
 
+const statusOptions = WORK_STATUSES.map((s) => ({ value: s, label: WORK_STATUS_LABELS[s] }))
+
 const errors = reactive<{
+  title?: string
   rNumber?: string
   customer?: string
   workDate?: string
@@ -51,6 +58,9 @@ const errors = reactive<{
 
 const displayCode = computed(() => {
   if (!work.value) return ''
+  if (work.value.taskType === 'general') {
+    return work.value.title || work.value.rNumber || 'Task Umum'
+  }
   return `${work.value.designType || 'R'}-${work.value.rNumber}`
 })
 
@@ -61,6 +71,8 @@ onMounted(async () => {
     const found = await workRepository.getById(id)
     if (found) {
       work.value = found
+      form.taskType = found.taskType || 'design'
+      form.title = found.title || ''
       form.designType = found.designType || 'R'
       form.rNumber = found.rNumber
       form.customer = found.customer
@@ -84,16 +96,22 @@ function goBack() {
 
 function validate(): boolean {
   let valid = true
+  errors.title = undefined
   errors.rNumber = undefined
   errors.customer = undefined
   errors.workDate = undefined
 
-  if (!form.rNumber.trim()) {
-    errors.rNumber = 'Nomor design wajib diisi'
-    valid = false
-  }
-  if (!form.customer.trim()) {
-    errors.customer = 'Nama customer wajib diisi'
+  if (form.taskType === 'design') {
+    if (!form.rNumber.trim()) {
+      errors.rNumber = 'Nomor design wajib diisi'
+      valid = false
+    }
+    if (!form.customer.trim()) {
+      errors.customer = 'Nama customer wajib diisi'
+      valid = false
+    }
+  } else if (!form.title.trim()) {
+    errors.title = 'Judul task wajib diisi'
     valid = false
   }
   if (!form.workDate) {
@@ -111,8 +129,10 @@ async function handleSave() {
   saveSuccess.value = false
   try {
     const updated = await workStore.updateWork(work.value.id, {
-      designType: form.designType,
-      rNumber: form.rNumber.trim(),
+      taskType: form.taskType,
+      title: form.title.trim(),
+      designType: form.taskType === 'design' ? form.designType : undefined,
+      rNumber: form.taskType === 'design' ? form.rNumber.trim() : '',
       customer: form.customer.trim(),
       status: form.status,
       workDate: form.workDate,
@@ -121,6 +141,8 @@ async function handleSave() {
     })
     if (updated) {
       work.value = updated
+      form.taskType = updated.taskType || 'design'
+      form.title = updated.title || ''
       form.designType = updated.designType || 'R'
       form.rNumber = updated.rNumber
       form.customer = updated.customer
@@ -245,6 +267,36 @@ function formatDate(isoString?: string) {
           @submit.prevent="handleSave"
         >
           <div class="space-y-1.5">
+            <label class="block text-xs font-medium text-ink-secondary">Jenis Task</label>
+            <div class="inline-flex rounded-[8px] border border-line bg-panel-elevated/60 p-1">
+              <button
+                type="button"
+                class="rounded-[6px] px-3 py-1 text-xs font-semibold transition-colors cursor-pointer"
+                :class="
+                  form.taskType === 'design'
+                    ? 'bg-primary text-[var(--on-primary)] shadow-2xs'
+                    : 'text-ink-secondary hover:text-ink'
+                "
+                @click="form.taskType = 'design'"
+              >
+                Design Task
+              </button>
+              <button
+                type="button"
+                class="rounded-[6px] px-3 py-1 text-xs font-semibold transition-colors cursor-pointer"
+                :class="
+                  form.taskType === 'general'
+                    ? 'bg-primary text-[var(--on-primary)] shadow-2xs'
+                    : 'text-ink-secondary hover:text-ink'
+                "
+                @click="form.taskType = 'general'"
+              >
+                General Task
+              </button>
+            </div>
+          </div>
+
+          <div v-if="form.taskType === 'design'" class="space-y-1.5">
             <label class="block text-xs font-medium text-ink-secondary">
               Kategori Design <span class="text-[var(--danger)]">*</span>
             </label>
@@ -267,19 +319,28 @@ function formatDate(isoString?: string) {
 
           <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <BaseInput
+              v-if="form.taskType === 'design'"
               v-model="form.rNumber"
               :label="`Nomor Design (${form.designType}-)`"
               placeholder="Contoh: 2610240"
               :error="errors.rNumber"
               required
             />
+            <BaseInput
+              v-else
+              v-model="form.title"
+              label="Judul Task"
+              placeholder="Contoh: Rapikan arsip folder produksi"
+              :error="errors.title"
+              required
+            />
 
             <BaseInput
               v-model="form.customer"
-              label="Nama Pelanggan (Customer)"
+              :label="form.taskType === 'design' ? 'Nama Pelanggan (Customer)' : 'Customer / Terkait (Opsional)'"
               placeholder="Contoh: GIS"
               :error="errors.customer"
-              required
+              :required="form.taskType === 'design'"
             />
           </div>
 
@@ -287,7 +348,7 @@ function formatDate(isoString?: string) {
             <BaseSelect
               v-model="form.status"
               label="Status Pengerjaan"
-              :options="WORK_STATUSES"
+              :options="statusOptions"
               required
             />
 

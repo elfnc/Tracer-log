@@ -112,6 +112,9 @@ function formatDisplayDate(dateStr: string) {
         <p class="mt-2.5 text-2xl font-bold tracking-tight tabular-nums text-ink">
           {{ workStore.todayStats.progress }}
         </p>
+        <p class="mt-0.5 text-[11px] text-muted">
+          {{ workStore.todayStats.todo }} belum dimulai
+        </p>
       </div>
 
       <div class="glass-card rounded-[12px] p-4 transition-all duration-200 hover:-translate-y-0.5 hover:border-line-strong">
@@ -174,11 +177,17 @@ function formatDisplayDate(dateStr: string) {
             @keydown.enter="openDetail(work)"
           >
             <div class="min-w-0 flex items-center gap-2.5">
-              <span class="text-sm font-semibold tabular-nums text-ink group-hover:text-primary transition-colors">
-                {{ work.designType || 'R' }}-{{ work.rNumber }}
+              <span class="text-sm font-semibold tabular-nums text-ink group-hover:text-primary transition-colors truncate">
+                {{
+                  work.taskType === 'general'
+                    ? work.title || work.rNumber || 'Task Umum'
+                    : `${work.designType || 'R'}-${work.rNumber}`
+                }}
               </span>
-              <span class="text-xs text-muted">/</span>
-              <span class="truncate text-xs font-medium text-ink-secondary">{{ work.customer }}</span>
+              <span v-if="work.customer" class="text-xs text-muted">/</span>
+              <span v-if="work.customer" class="truncate text-xs font-medium text-ink-secondary">
+                {{ work.customer }}
+              </span>
               <span
                 v-if="work.notes"
                 title="Tersedia catatan internal"

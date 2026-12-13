@@ -9,16 +9,11 @@ import {
   Clock,
   Columns3,
   Copy,
-  Download,
   FileText,
   History,
-  Image as ImageIcon,
-  Maximize2,
   Plus,
-  RefreshCw,
   RotateCcw,
   Search,
-  Share2,
   Trash2,
   X,
 } from '@lucide/vue'
@@ -28,23 +23,15 @@ import { useWorkStore } from '@/stores/workStore'
 import { useProfileStore } from '@/stores/profileStore'
 import { useReportStore } from '@/stores/reportStore'
 import { generateDailyReportContent, type ReportTimeSlot } from '@/utils/reportGenerator'
-import {
-  buildReportImageFilename,
-  copyReportImageToClipboard,
-  downloadReportImage,
-  generateReportImageBlob,
-  shareReportImage,
-} from '@/utils/reportImageGenerator'
 import { attachmentRepository } from '@/repositories/attachmentRepository'
 import type { CreateWorkDto } from '@/repositories/workRepository'
-import type { DailyReport, ReportImageTheme, Work, WorkStatus } from '@/types'
-import { REPORT_IMAGE_THEMES, WORK_STATUSES } from '@/types'
+import type { DailyReport, ReportTaskFilter, Work, WorkStatus } from '@/types'
+import { WORK_STATUSES, WORK_STATUS_LABELS } from '@/types'
 import BaseButton from '@/components/ui/BaseButton.vue'
 import BaseModal from '@/components/ui/BaseModal.vue'
 import WorkForm from '@/components/work/WorkForm.vue'
 import KanbanColumn from '@/components/kanban/KanbanColumn.vue'
 import ReportPreview from '@/components/report/ReportPreview.vue'
-import ReportImageTemplate from '@/components/report/ReportImageTemplate.vue'
 
 const router = useRouter()
 const workStore = useWorkStore()
@@ -52,31 +39,18 @@ const profileStore = useProfileStore()
 const reportStore = useReportStore()
 
 const isAddModalOpen = ref(false)
-const defaultStatusForAdd = ref<WorkStatus>('PROGRESS')
+const defaultStatusForAdd = ref<WorkStatus>('TODO')
 
-// Mobile switcher ('board' | 'report') and desktop report tab ('text' | 'image')
+// Mobile switcher ('board' | 'report') and report task filter
 const mobilePane = ref<'board' | 'report'>('board')
-const reportTab = ref<'text' | 'image'>('text')
+const reportTaskFilter = ref<ReportTaskFilter>('design')
+const REPORT_TASK_FILTER_OPTIONS: { value: ReportTaskFilter; label: string }[] = [
+  { value: 'design', label: 'Design Task' },
+  { value: 'general', label: 'General Task' },
+  { value: 'all', label: 'All Tasks' },
+]
 const isHistoryOpen = ref(false)
 const saveSuccess = ref(false)
-
-const IMAGE_THEME_STORAGE_KEY = 'dailylog_report_image_theme'
-const savedTheme =
-  typeof localStorage !== 'undefined' ? localStorage.getItem(IMAGE_THEME_STORAGE_KEY) : null
-const selectedImageTheme = ref<ReportImageTheme>(
-  savedTheme === 'clean-corporate' || savedTheme === 'clean-colorful' || savedTheme === 'pearl-glass'
-    ? savedTheme
-    : 'pearl-glass',
-)
-
-watch(selectedImageTheme, (theme) => {
-  if (typeof localStorage !== 'undefined') {
-    localStorage.setItem(IMAGE_THEME_STORAGE_KEY, theme)
-  }
-})
-
-const captureTargetRef = ref<HTMLElement | null>(null)
-const isGeneratingImage = ref(false)
 
 // Toast
 const toastMessage = ref<string | null>(null)
@@ -209,7 +183,17 @@ const generatedReportText = computed(() => {
     dateWorks.value,
     profileStore.profile,
     timeSlot.value,
+    reportTaskFilter.value,
   )
+})
+
+const reportFilteredCount = computed(() => {
+  return dateWorks.value.filter((w) => {
+    const type = w.taskType ?? 'design'
+    if (reportTaskFilter.value === 'design') return type === 'design'
+    if (reportTaskFilter.value === 'general') return type === 'general'
+    return true
+  }).length
 })
 
 const isCurrentDateSaved = computed(() => {
@@ -234,33 +218,21 @@ const worksWithAttachments = computed(() => {
   return dateWorks.value.filter((w) => (attachmentsByWorkId.value[w.id]?.length || 0) > 0)
 })
 
-// Lightbox modal for thumbnail preview & full-size PNG image card modal
+// Lightbox modal for thumbnail preview
 const previewImageModalOpen = ref(false)
 const previewImageUrl = ref<string | null>(null)
 const previewImageTitle = ref('')
-const fullCardModalOpen = ref(false)
-const fullCardImageUrl = ref<string | null>(null)
-const fullCardImageBlob = ref<Blob | null>(null)
-const isLoadingFullCard = ref(false)
-const fullCardError = ref<string | null>(null)
 
-function revokeFullCardImage() {
-  if (fullCardImageUrl.value) {
-    URL.revokeObjectURL(fullCardImageUrl.value)
-    fullCardImageUrl.value = null
+function getWorkDisplayLabel(work: Pick<Work, 'taskType' | 'title' | 'designType' | 'rNumber'>): string {
+  if (work.taskType === 'general') {
+    return work.title || work.rNumber || 'Task Umum'
   }
-  fullCardImageBlob.value = null
-  fullCardError.value = null
+  return `${work.designType || 'R'}-${work.rNumber}`
 }
 
-watch(fullCardModalOpen, (isOpen) => {
-  if (!isOpen) {
-    revokeFullCardImage()
-  }
-})
-
 function openThumbnailPreview(work: Work, url: string) {
-  previewImageTitle.value = `${work.designType || 'R'}-${work.rNumber} • ${work.customer}`
+  const code = getWorkDisplayLabel(work)
+  previewImageTitle.value = work.customer ? `${code} • ${work.customer}` : code
   previewImageUrl.value = url
   previewImageModalOpen.value = true
 }
@@ -318,11 +290,10 @@ onUnmounted(() => {
   isComponentUnmounted = true
   attachmentLoadSeq++
   revokeAttachmentUrls()
-  revokeFullCardImage()
 })
 
 // CRUD & Status handlers
-function openAddModal(status: WorkStatus = 'PROGRESS') {
+function openAddModal(status: WorkStatus = 'TODO') {
   defaultStatusForAdd.value = status
   isAddModalOpen.value = true
 }
@@ -336,7 +307,7 @@ async function handleCreateWork(dto: CreateWorkDto, files: File[], addMore = fal
     isAddModalOpen.value = false
   }
   await loadAttachments()
-  showToast(`Pekerjaan ${dto.designType || 'R'}-${dto.rNumber} berhasil ditambahkan.`)
+  showToast(`Pekerjaan ${getWorkDisplayLabel(dto)} berhasil ditambahkan.`)
 }
 
 function openDetail(work: Work) {
@@ -347,15 +318,18 @@ async function handleCardDrop(workId: string, targetStatus: WorkStatus) {
   const currentWork = workStore.works.find((w) => w.id === workId)
   if (!currentWork || currentWork.status === targetStatus) return
   await workStore.updateStatus(workId, targetStatus)
-  showToast(
-    `${currentWork.designType || 'R'}-${currentWork.rNumber} dipindahkan ke ${targetStatus}.`,
-  )
+  showToast(`${getWorkDisplayLabel(currentWork)} dipindahkan ke ${WORK_STATUS_LABELS[targetStatus]}.`)
 }
 
 async function handleToggleStatus(work: Work) {
-  const nextStatus: WorkStatus = work.status === 'PROGRESS' ? 'SELESAI' : 'PROGRESS'
+  const nextStatus: WorkStatus =
+    work.status === 'TODO'
+      ? 'IN_PROGRESS'
+      : work.status === 'IN_PROGRESS'
+        ? 'FINISHED'
+        : 'IN_PROGRESS'
   await workStore.updateStatus(work.id, nextStatus)
-  showToast(`${work.designType || 'R'}-${work.rNumber} ditandai ${nextStatus}.`)
+  showToast(`${getWorkDisplayLabel(work)} ditandai ${WORK_STATUS_LABELS[nextStatus]}.`)
 }
 
 // Report actions
@@ -382,96 +356,6 @@ async function copyFromHistory(report: DailyReport) {
   if (ok) {
     showToast(`Laporan tanggal ${report.reportDate} berhasil disalin!`)
   }
-}
-
-async function getActiveReportPngBlob(): Promise<Blob> {
-  if (fullCardModalOpen.value && fullCardImageBlob.value) {
-    return fullCardImageBlob.value
-  }
-  if (!captureTargetRef.value) {
-    throw new Error('Elemen kartu laporan belum siap.')
-  }
-  return await generateReportImageBlob(captureTargetRef.value)
-}
-
-async function openFullCardPreview() {
-  fullCardModalOpen.value = true
-  revokeFullCardImage()
-  if (!captureTargetRef.value) return
-
-  isLoadingFullCard.value = true
-  try {
-    const blob = await generateReportImageBlob(captureTargetRef.value)
-    if (!fullCardModalOpen.value) return
-    fullCardImageBlob.value = blob
-    fullCardImageUrl.value = URL.createObjectURL(blob)
-  } catch (err) {
-    fullCardError.value =
-      err instanceof Error ? err.message : 'Gagal membuat preview gambar PNG.'
-  } finally {
-    isLoadingFullCard.value = false
-  }
-}
-
-async function handleCopyImage() {
-  if (isGeneratingImage.value || isLoadingFullCard.value) return
-  isGeneratingImage.value = true
-  try {
-    const blob = await getActiveReportPngBlob()
-    const copied = await copyReportImageToClipboard(blob)
-    if (copied) {
-      showToast('Gambar disalin ke clipboard! Tinggal Ctrl+V di WhatsApp.')
-    } else {
-      showToast('Browser tidak mendukung salin gambar otomatis. Gunakan klik kanan → Copy Image.')
-    }
-  } catch (err) {
-    showToast(err instanceof Error ? err.message : 'Gagal menyalin gambar PNG.')
-  } finally {
-    isGeneratingImage.value = false
-  }
-}
-
-async function handleDownloadPng() {
-  if (isGeneratingImage.value || isLoadingFullCard.value) return
-  isGeneratingImage.value = true
-  try {
-    const blob = await getActiveReportPngBlob()
-    const filename = buildReportImageFilename(activeReportDate.value)
-    downloadReportImage(blob, filename)
-    showToast(`Gambar ${filename} berhasil diunduh!`)
-  } catch (err) {
-    showToast(err instanceof Error ? err.message : 'Gagal membuat gambar PNG.')
-  } finally {
-    isGeneratingImage.value = false
-  }
-}
-
-async function handleShareWhatsAppImage() {
-  if (isGeneratingImage.value || isLoadingFullCard.value) return
-  isGeneratingImage.value = true
-  try {
-    const blob = await getActiveReportPngBlob()
-    const filename = buildReportImageFilename(activeReportDate.value)
-    const result = await shareReportImage(
-      blob,
-      filename,
-      `Rekap Laporan ${activeReportDate.value} — DailyLog`,
-    )
-    if (result === 'shared') {
-      showToast('Gambar laporan berhasil dibagikan!')
-    } else if (result === 'fallback-downloaded') {
-      showToast('PNG diunduh — silakan kirim gambar ke grup WhatsApp.')
-    }
-  } catch (err) {
-    showToast(err instanceof Error ? err.message : 'Gagal membagikan gambar laporan.')
-  } finally {
-    isGeneratingImage.value = false
-  }
-}
-
-async function handleRefreshImagePreview() {
-  await loadAttachments()
-  showToast('Preview kartu gambar diperbarui.')
 }
 </script>
 
@@ -515,7 +399,7 @@ async function handleRefreshImagePreview() {
           <Copy class="size-4" />
           <span>Salin Laporan</span>
         </BaseButton>
-        <BaseButton variant="primary" class="w-full sm:w-auto justify-center" @click="openAddModal('PROGRESS')">
+        <BaseButton variant="primary" class="w-full sm:w-auto justify-center" @click="openAddModal('TODO')">
           <Plus class="size-4" />
           <span>Tambah Pekerjaan</span>
         </BaseButton>
@@ -668,8 +552,8 @@ async function handleRefreshImagePreview() {
           </span>
         </div>
 
-        <!-- 2 Columns Grid (PROGRESS & SELESAI) -->
-        <div class="grid grid-cols-1 gap-4 md:grid-cols-2 items-start">
+        <!-- 3 Columns Grid (TODO, IN_PROGRESS, FINISHED) -->
+        <div class="grid grid-cols-1 gap-4 md:grid-cols-3 items-start">
           <KanbanColumn
             v-for="status in WORK_STATUSES"
             :key="status"
@@ -710,39 +594,27 @@ async function handleRefreshImagePreview() {
 
             <div class="flex rounded-[8px] border border-line bg-panel/80 p-1">
               <button
+                v-for="opt in REPORT_TASK_FILTER_OPTIONS"
+                :key="opt.value"
                 type="button"
-                class="flex flex-1 items-center justify-center gap-1.5 rounded-[6px] py-1.5 text-xs font-semibold transition-colors cursor-pointer"
+                class="flex-1 rounded-[6px] py-1.5 text-[11px] font-semibold transition-colors cursor-pointer"
                 :class="
-                  reportTab === 'text'
+                  reportTaskFilter === opt.value
                     ? 'bg-primary text-[var(--on-primary)] shadow-2xs'
                     : 'text-ink-secondary hover:text-ink'
                 "
-                @click="reportTab = 'text'"
+                @click="reportTaskFilter = opt.value"
               >
-                <FileText class="size-3.5" />
-                <span>Teks WhatsApp</span>
-              </button>
-              <button
-                type="button"
-                class="flex flex-1 items-center justify-center gap-1.5 rounded-[6px] py-1.5 text-xs font-semibold transition-colors cursor-pointer"
-                :class="
-                  reportTab === 'image'
-                    ? 'bg-primary text-[var(--on-primary)] shadow-2xs'
-                    : 'text-ink-secondary hover:text-ink'
-                "
-                @click="reportTab = 'image'"
-              >
-                <ImageIcon class="size-3.5" />
-                <span>Kartu Gambar</span>
+                {{ opt.label }}
               </button>
             </div>
           </div>
 
-          <!-- Tab 1: Teks WhatsApp -->
-          <div v-if="reportTab === 'text'" class="p-3 sm:p-4 space-y-4">
+          <!-- Teks WhatsApp -->
+          <div class="p-3 sm:p-4 space-y-4">
             <ReportPreview
               :content="generatedReportText"
-              :work-count="dateWorks.length"
+              :work-count="reportFilteredCount"
               :is-copied="reportStore.isCopied"
               :is-saved="isCurrentDateSaved || saveSuccess"
               @copy="handleCopy"
@@ -818,7 +690,7 @@ async function handleRefreshImagePreview() {
                 >
                   <div class="flex items-center justify-between gap-2 text-xs">
                     <span class="font-semibold text-ink truncate">
-                      {{ work.designType || 'R' }}-{{ work.rNumber }} • {{ work.customer }}
+                      {{ getWorkDisplayLabel(work) }}{{ work.customer ? ` • ${work.customer}` : '' }}
                     </span>
                     <button
                       type="button"
@@ -904,101 +776,6 @@ async function handleRefreshImagePreview() {
               </div>
             </div>
           </div>
-
-          <!-- Tab 2: Kartu Gambar -->
-          <div v-else class="p-3 sm:p-4 space-y-3">
-            <!-- Template Theme Selector -->
-            <div class="space-y-1.5">
-              <div class="flex items-center justify-between">
-                <span class="text-[11px] font-semibold text-ink-secondary">Pilih Tema Kartu</span>
-                <button
-                  type="button"
-                  title="Perbarui preview gambar"
-                  class="inline-flex items-center gap-1 rounded-[6px] px-2 py-0.5 text-[11px] font-medium text-muted hover:bg-panel-elevated hover:text-ink transition-colors cursor-pointer"
-                  @click="handleRefreshImagePreview"
-                >
-                  <RefreshCw class="size-3" />
-                  <span>Perbarui</span>
-                </button>
-              </div>
-              <div class="grid grid-cols-3 gap-1.5">
-                <button
-                  v-for="themeItem in REPORT_IMAGE_THEMES"
-                  :key="themeItem.id"
-                  type="button"
-                  :title="themeItem.desc"
-                  class="flex flex-col items-start gap-1 rounded-[8px] border p-2 text-left transition-all cursor-pointer"
-                  :class="
-                    selectedImageTheme === themeItem.id
-                      ? 'border-primary bg-primary-light/60 text-primary shadow-2xs'
-                      : 'border-line bg-panel/80 text-ink-secondary hover:border-line-strong hover:text-ink'
-                  "
-                  @click="selectedImageTheme = themeItem.id"
-                >
-                  <span class="flex items-center gap-1">
-                    <span
-                      v-for="(swatch, idx) in themeItem.swatches"
-                      :key="idx"
-                      class="size-2.5 rounded-full border border-black/10"
-                      :style="{ backgroundColor: swatch }"
-                    />
-                  </span>
-                  <span class="text-[11px] font-semibold leading-tight truncate w-full">
-                    {{ themeItem.label }}
-                  </span>
-                </button>
-              </div>
-            </div>
-
-            <!-- Live Scaled Preview -->
-            <div class="overflow-x-auto rounded-[10px] border border-line bg-[#F4F6FA] p-2">
-              <div class="report-preview-scale origin-top-left">
-                <ReportImageTemplate
-                  :report-date="activeReportDate"
-                  :time-slot="timeSlot"
-                  :profile="profileStore.profile"
-                  :works="dateWorks"
-                  :attachments-by-work-id="attachmentsByWorkId"
-                  :theme="selectedImageTheme"
-                />
-              </div>
-            </div>
-
-            <!-- Image Actions: Download PNG, Share WhatsApp, Ukuran Penuh -->
-            <div class="grid grid-cols-2 gap-2">
-              <BaseButton
-                size="sm"
-                variant="secondary"
-                class="w-full justify-center"
-                :disabled="isGeneratingImage"
-                @click="handleDownloadPng"
-              >
-                <Download class="size-3.5" />
-                <span>{{ isGeneratingImage ? 'Memproses...' : 'Download PNG' }}</span>
-              </BaseButton>
-
-              <BaseButton
-                size="sm"
-                variant="primary"
-                class="w-full justify-center"
-                :disabled="isGeneratingImage"
-                @click="handleShareWhatsAppImage"
-              >
-                <Share2 class="size-3.5" />
-                <span>{{ isGeneratingImage ? 'Memproses...' : 'Share WhatsApp' }}</span>
-              </BaseButton>
-            </div>
-
-            <BaseButton
-              size="sm"
-              variant="ghost"
-              class="w-full justify-center border border-line"
-              @click="openFullCardPreview"
-            >
-              <Maximize2 class="size-3.5" />
-              <span>Preview Ukuran Penuh (PNG)</span>
-            </BaseButton>
-          </div>
         </div>
       </div>
     </div>
@@ -1036,110 +813,5 @@ async function handleRefreshImagePreview() {
         </BaseButton>
       </template>
     </BaseModal>
-
-    <!-- Modal Kartu Gambar Ukuran Penuh (Auto-generate PNG) -->
-    <BaseModal
-      v-model="fullCardModalOpen"
-      title="Preview Gambar Laporan (PNG)"
-      max-width-class="max-w-[880px]"
-    >
-      <div class="space-y-3 py-1">
-        <!-- Loading State -->
-        <div
-          v-if="isLoadingFullCard"
-          class="flex flex-col items-center justify-center gap-2 rounded-[10px] border border-line bg-panel-elevated/50 py-16 text-xs text-ink-secondary"
-        >
-          <RefreshCw class="size-5 animate-spin text-primary" />
-          <span>Menyiapkan gambar PNG...</span>
-        </div>
-
-        <!-- Error State -->
-        <div
-          v-else-if="fullCardError"
-          class="flex flex-col items-center justify-center gap-3 rounded-[10px] border border-[var(--danger)]/30 bg-[var(--danger-soft)] p-6 text-center text-xs text-[var(--danger)]"
-        >
-          <span>{{ fullCardError }}</span>
-          <BaseButton size="sm" variant="secondary" @click="openFullCardPreview">
-            <RefreshCw class="size-3.5" />
-            <span>Coba Lagi</span>
-          </BaseButton>
-        </div>
-
-        <!-- Generated PNG Image -->
-        <div v-else-if="fullCardImageUrl" class="space-y-2">
-          <div class="overflow-x-auto rounded-[10px] border border-line bg-panel-elevated/40 p-2">
-            <img
-              :src="fullCardImageUrl"
-              :alt="`Rekap Laporan ${activeReportDate}`"
-              class="mx-auto block w-[800px] max-w-full rounded-[12px] shadow-sm"
-            />
-          </div>
-          <p class="text-center text-[11px] text-muted">
-            Klik kanan gambar → <strong>Copy Image</strong>, atau klik <strong>Copy Gambar</strong> di bawah untuk langsung paste ke WhatsApp.
-          </p>
-        </div>
-      </div>
-
-      <template #footer>
-        <div class="flex flex-wrap items-center justify-end gap-2 w-full">
-          <BaseButton
-            variant="secondary"
-            size="sm"
-            :disabled="isGeneratingImage || isLoadingFullCard || !fullCardImageBlob"
-            @click="handleCopyImage"
-          >
-            <Copy class="size-3.5" />
-            <span>Copy Gambar</span>
-          </BaseButton>
-          <BaseButton
-            variant="secondary"
-            size="sm"
-            :disabled="isGeneratingImage || isLoadingFullCard || !fullCardImageBlob"
-            @click="handleDownloadPng"
-          >
-            <Download class="size-3.5" />
-            <span>{{ isGeneratingImage ? 'Memproses...' : 'Download PNG' }}</span>
-          </BaseButton>
-          <BaseButton
-            variant="primary"
-            size="sm"
-            :disabled="isGeneratingImage || isLoadingFullCard || !fullCardImageBlob"
-            @click="handleShareWhatsAppImage"
-          >
-            <Share2 class="size-3.5" />
-            <span>{{ isGeneratingImage ? 'Memproses...' : 'Share WhatsApp' }}</span>
-          </BaseButton>
-          <BaseButton variant="ghost" size="sm" @click="fullCardModalOpen = false">
-            Tutup
-          </BaseButton>
-        </div>
-      </template>
-    </BaseModal>
-
-    <!-- Hidden 1:1 Capture Target (tanpa CSS zoom agar hasil PNG tajam & proporsional) -->
-    <div class="fixed -left-[9999px] top-0 pointer-events-none" aria-hidden="true">
-      <div ref="captureTargetRef">
-        <ReportImageTemplate
-          :report-date="activeReportDate"
-          :time-slot="timeSlot"
-          :profile="profileStore.profile"
-          :works="dateWorks"
-          :attachments-by-work-id="attachmentsByWorkId"
-          :theme="selectedImageTheme"
-        />
-      </div>
-    </div>
   </div>
 </template>
-
-<style scoped>
-.report-preview-scale {
-  zoom: 0.37;
-}
-
-@media (min-width: 640px) {
-  .report-preview-scale {
-    zoom: 0.5;
-  }
-}
-</style>

@@ -34,7 +34,7 @@ console.log('🧪 Starting Critical Validation & Unit Tests for Day 6...\n')
       id: '1',
       rNumber: '2610240',
       customer: 'GIS',
-      status: 'SELESAI',
+      status: 'FINISHED',
       description: '',
       notes: 'SECRET_SO_AREA_14_DO_NOT_LEAK',
       workDate: '2026-11-13',
@@ -45,7 +45,7 @@ console.log('🧪 Starting Critical Validation & Unit Tests for Day 6...\n')
       id: '2',
       rNumber: '2611138',
       customer: 'GIS',
-      status: 'PROGRESS',
+      status: 'IN_PROGRESS',
       description: '',
       notes: 'INTERNAL_CONFIDENTIAL_INSTRUCTIONS',
       workDate: '2026-11-13',
@@ -90,7 +90,7 @@ console.log('🧪 Starting Critical Validation & Unit Tests for Day 6...\n')
       id: 'later',
       rNumber: '9999999',
       customer: 'B',
-      status: 'SELESAI',
+      status: 'FINISHED',
       description: '',
       notes: '',
       workDate: '2026-11-13',
@@ -101,7 +101,7 @@ console.log('🧪 Starting Critical Validation & Unit Tests for Day 6...\n')
       id: 'earlier',
       rNumber: '1111111',
       customer: 'A',
-      status: 'PROGRESS',
+      status: 'IN_PROGRESS',
       description: '',
       notes: '',
       workDate: '2026-11-13',
@@ -126,18 +126,30 @@ console.log('🧪 Starting Critical Validation & Unit Tests for Day 6...\n')
     division: 'test',
     position: 'test',
   }
+  const workTodo: Work = {
+    id: '0',
+    rNumber: '122',
+    customer: 'ABC',
+    status: 'TODO',
+    description: '',
+    notes: '',
+    workDate: '2026-11-13',
+    createdAt: '2026-11-13T07:00:00.000Z',
+    updatedAt: '2026-11-13T07:00:00.000Z',
+  }
   const work: Work = {
     id: '1',
     rNumber: '123',
     customer: 'ABC',
-    status: 'PROGRESS',
+    status: 'IN_PROGRESS',
     description: '',
     notes: '',
     workDate: '2026-11-13',
     createdAt: '2026-11-13T08:00:00.000Z',
     updatedAt: '2026-11-13T08:00:00.000Z',
   }
-  const report = generateDailyReportContent('2026-11-13', [work], mockProfile)
+  const report = generateDailyReportContent('2026-11-13', [workTodo, work], mockProfile)
+  assert.strictEqual(report.includes('Belum dimulai'), true)
   assert.strictEqual(report.includes('Progress'), true)
   console.log('  ✅ Passed: Status formatted in title case.')
 }
@@ -173,7 +185,7 @@ console.log('🧪 Starting Critical Validation & Unit Tests for Day 6...\n')
       designType: 'R',
       rNumber: '2611219',
       customer: 'KHARISMA',
-      status: 'SELESAI',
+      status: 'FINISHED',
       description: 'Mengerjakan Produksi Rotary',
       notes: 'SECRET_NOTE',
       workDate: '2026-11-25',
@@ -185,7 +197,7 @@ console.log('🧪 Starting Critical Validation & Unit Tests for Day 6...\n')
       designType: 'S',
       rNumber: '2611220',
       customer: 'ANEKA',
-      status: 'SELESAI',
+      status: 'FINISHED',
       description: '',
       notes: '',
       workDate: '2026-11-25',
@@ -197,7 +209,7 @@ console.log('🧪 Starting Critical Validation & Unit Tests for Day 6...\n')
       designType: 'D',
       rNumber: '2611229',
       customer: 'GIS',
-      status: 'SELESAI',
+      status: 'FINISHED',
       description: '',
       notes: '',
       workDate: '2026-11-25',
@@ -238,7 +250,7 @@ console.log('🧪 Starting Critical Validation & Unit Tests for Day 6...\n')
       designType: 'R',
       rNumber: '1001',
       customer: 'A',
-      status: 'PROGRESS',
+      status: 'IN_PROGRESS',
       description: '',
       notes: '',
       workDate: '2026-11-26',
@@ -250,7 +262,7 @@ console.log('🧪 Starting Critical Validation & Unit Tests for Day 6...\n')
       designType: 'S',
       rNumber: '1002',
       customer: 'B',
-      status: 'PROGRESS',
+      status: 'IN_PROGRESS',
       description: '',
       notes: '',
       workDate: '2026-11-25',
@@ -262,7 +274,7 @@ console.log('🧪 Starting Critical Validation & Unit Tests for Day 6...\n')
       designType: 'D',
       rNumber: '1003',
       customer: 'C',
-      status: 'SELESAI',
+      status: 'FINISHED',
       description: '',
       notes: '',
       workDate: '2026-11-26',
@@ -272,7 +284,7 @@ console.log('🧪 Starting Critical Validation & Unit Tests for Day 6...\n')
   ]
 
   const visibleOnKanban = works.filter((w) => {
-    const isCompleted = w.status === 'SELESAI'
+    const isCompleted = w.status === 'FINISHED'
     return isCompleted ? w.workDate === targetDate : w.workDate <= targetDate
   })
 
@@ -318,7 +330,7 @@ console.log('🧪 Starting Critical Validation & Unit Tests for Day 6...\n')
             id: 'w1',
             rNumber: '2611219',
             customer: 'KHARISMA',
-            status: 'SELESAI',
+            status: 'FINISHED',
             workDate: '2026-11-27',
           },
         ],
@@ -380,6 +392,79 @@ console.log('🧪 Starting Critical Validation & Unit Tests for Day 6...\n')
   assert.strictEqual(await verifyPin('123456', cred1.pinHash, cred1.pinSalt), true)
   assert.strictEqual(await verifyPin('654321', cred1.pinHash, cred1.pinSalt), false)
   console.log('  ✅ Passed: PIN PBKDF2 hash + unique salt verified.')
+}
+
+// 11. Test Universal Task Management (Design, General, All Filter & Legacy Backup Migration)
+{
+  console.log('\nTest 11: Universal Task Management & ReportTaskFilter...')
+  const profile: Profile = {
+    id: 'default',
+    name: 'Elfrian',
+    division: 'Digital printing',
+    position: 'Designer',
+  }
+  const mixedWorks: Work[] = [
+    {
+      id: 'd1',
+      taskType: 'design',
+      designType: 'R',
+      rNumber: '2611219',
+      customer: 'KHARISMA',
+      status: 'FINISHED',
+      description: '',
+      notes: 'SECRET_DESIGN_NOTE',
+      workDate: '2026-12-13',
+      createdAt: '2026-12-13T08:00:00.000Z',
+      updatedAt: '2026-12-13T08:00:00.000Z',
+    },
+    {
+      id: 'g1',
+      taskType: 'general',
+      title: 'Rapikan arsip file',
+      rNumber: '',
+      customer: '',
+      status: 'TODO',
+      description: '',
+      notes: 'SECRET_GENERAL_NOTE',
+      workDate: '2026-12-13',
+      createdAt: '2026-12-13T09:00:00.000Z',
+      updatedAt: '2026-12-13T09:00:00.000Z',
+    },
+  ]
+
+  const designOnly = generateDailyReportContent('2026-12-13', mixedWorks, profile, undefined, 'design')
+  assert.ok(designOnly.includes('R-2611219 / KHARISMA / Selesai'))
+  assert.strictEqual(designOnly.includes('Rapikan arsip file'), false)
+
+  const generalOnly = generateDailyReportContent('2026-12-13', mixedWorks, profile, undefined, 'general')
+  assert.ok(generalOnly.includes('Rapikan arsip file / Belum dimulai'))
+  assert.strictEqual(generalOnly.includes('R-2611219'), false)
+
+  const allTasks = generateDailyReportContent('2026-12-13', mixedWorks, profile, undefined, 'all')
+  assert.ok(allTasks.includes('R-2611219 / KHARISMA / Selesai'))
+  assert.ok(allTasks.includes('Rapikan arsip file / Belum dimulai'))
+  assert.strictEqual(allTasks.includes('SECRET_DESIGN_NOTE'), false)
+  assert.strictEqual(allTasks.includes('SECRET_GENERAL_NOTE'), false)
+
+  const legacyBackup = parseAndValidateBackup(
+    JSON.stringify({
+      version: 1,
+      exportedAt: '2026-12-13T00:00:00.000Z',
+      app: 'TracerLog',
+      data: {
+        works: [
+          { id: '1', rNumber: '100', customer: 'ABC', status: 'SELESAI', workDate: '2026-12-13' },
+          { id: '2', rNumber: '101', customer: 'DEF', status: 'PROGRESS', workDate: '2026-12-13' },
+        ],
+        profiles: [],
+        dailyReports: [],
+      },
+    }),
+  )
+  assert.strictEqual(legacyBackup.valid, true)
+  assert.strictEqual(legacyBackup.payload?.data.works[0]?.status, 'FINISHED')
+  assert.strictEqual(legacyBackup.payload?.data.works[1]?.status, 'IN_PROGRESS')
+  console.log('  ✅ Passed: Universal task filter & legacy backup migration verified.')
 }
 
 console.log('\n🎉 ALL CRITICAL VALIDATIONS AND UNIT TESTS PASSED!')

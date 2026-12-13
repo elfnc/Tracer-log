@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { FileText, Calendar, Image, CheckCircle2, RotateCcw } from '@lucide/vue'
+import { FileText, Calendar, Image, CheckCircle2, RotateCcw, Play } from '@lucide/vue'
 import { format, parseISO } from 'date-fns'
 import { id } from 'date-fns/locale'
 import type { Work } from '@/types'
@@ -53,10 +53,22 @@ function formatDisplayDate(dateStr: string) {
   >
     <div class="flex items-start justify-between gap-2">
       <div class="min-w-0 flex-1">
-        <span class="text-sm font-semibold tracking-tight text-ink group-hover:text-primary transition-colors">
-          {{ work.designType || 'R' }}-{{ work.rNumber }}
-        </span>
-        <p class="text-xs font-medium text-ink-secondary truncate">
+        <div class="flex items-center gap-1.5">
+          <span
+            v-if="work.taskType === 'general'"
+            class="rounded-[4px] bg-panel-elevated px-1.5 py-0.5 text-[10px] font-semibold text-ink-secondary shrink-0"
+          >
+            Umum
+          </span>
+          <span class="text-sm font-semibold tracking-tight text-ink group-hover:text-primary transition-colors truncate">
+            {{
+              work.taskType === 'general'
+                ? work.title || work.rNumber || 'Task Umum'
+                : `${work.designType || 'R'}-${work.rNumber}`
+            }}
+          </span>
+        </div>
+        <p v-if="work.customer" class="text-xs font-medium text-ink-secondary truncate">
           {{ work.customer }}
         </p>
         <p
@@ -100,18 +112,33 @@ function formatDisplayDate(dateStr: string) {
         <button
           v-if="showQuickToggle"
           type="button"
-          :title="work.status === 'PROGRESS' ? 'Tandai Selesai' : 'Kembalikan ke Progress'"
+          :title="
+            work.status === 'TODO'
+              ? 'Mulai Kerjakan'
+              : work.status === 'IN_PROGRESS'
+                ? 'Tandai Selesai'
+                : 'Kembalikan ke Progress'
+          "
           class="inline-flex items-center gap-1 rounded-[6px] border border-line bg-panel-elevated/70 px-2 py-0.5 text-[11px] font-medium text-ink-secondary transition-colors cursor-pointer"
           :class="
-            work.status === 'PROGRESS'
+            work.status === 'IN_PROGRESS'
               ? 'hover:border-emerald-300 hover:bg-emerald-50 hover:text-emerald-700 dark:hover:border-emerald-400/30 dark:hover:bg-emerald-400/15 dark:hover:text-emerald-300'
               : 'hover:border-amber-300 hover:bg-amber-50 hover:text-amber-700 dark:hover:border-amber-400/30 dark:hover:bg-amber-400/15 dark:hover:text-amber-300'
           "
           @click.stop="$emit('toggleStatus', work)"
         >
-          <CheckCircle2 v-if="work.status === 'PROGRESS'" class="size-3" />
+          <Play v-if="work.status === 'TODO'" class="size-3" />
+          <CheckCircle2 v-else-if="work.status === 'IN_PROGRESS'" class="size-3" />
           <RotateCcw v-else class="size-3" />
-          <span>{{ work.status === 'PROGRESS' ? 'Tandai Selesai' : 'Kembalikan' }}</span>
+          <span>
+            {{
+              work.status === 'TODO'
+                ? 'Mulai'
+                : work.status === 'IN_PROGRESS'
+                  ? 'Tandai Selesai'
+                  : 'Kembalikan'
+            }}
+          </span>
         </button>
       </div>
     </div>

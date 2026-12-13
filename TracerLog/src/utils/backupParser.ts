@@ -10,6 +10,7 @@ export interface BackupPayload {
     works: Work[]
     profiles: Profile[]
     dailyReports: DailyReport[]
+    adminReports?: Record<string, unknown>[]
   }
 }
 
@@ -75,12 +76,19 @@ export function parseAndValidateBackup(rawText: string): BackupValidationResult 
     }
   }
 
-  const { works, profiles, dailyReports } = parsed.data
+  const { works, profiles, dailyReports, adminReports } = parsed.data
 
   if (!Array.isArray(works) || !Array.isArray(profiles) || !Array.isArray(dailyReports)) {
     return {
       valid: false,
       error: 'Data backup tidak lengkap (works, profiles, atau dailyReports hilang).',
+    }
+  }
+
+  if (adminReports !== undefined && !Array.isArray(adminReports)) {
+    return {
+      valid: false,
+      error: 'Format adminReports pada file backup tidak valid.',
     }
   }
 
@@ -109,10 +117,18 @@ export function parseAndValidateBackup(rawText: string): BackupValidationResult 
   const normalizedWorks: Work[] = works.map((w) => {
     const rawStatus = String(w.status)
     const status =
-      rawStatus === 'REVISI SELESAI' || rawStatus === 'SELESAI' ? 'SELESAI' : 'PROGRESS'
+      rawStatus === 'REVISI SELESAI' || rawStatus === 'SELESAI' || rawStatus === 'FINISHED'
+        ? 'FINISHED'
+        : rawStatus === 'TODO'
+          ? 'TODO'
+          : 'IN_PROGRESS'
+
+    const taskType = w.taskType === 'general' ? 'general' : 'design'
 
     return {
       ...w,
+      taskType,
+      title: typeof w.title === 'string' ? w.title : '',
       status,
       description: typeof w.description === 'string' ? w.description : '',
       notes: typeof w.notes === 'string' ? w.notes : '',
@@ -133,6 +149,9 @@ export function parseAndValidateBackup(rawText: string): BackupValidationResult 
         works: normalizedWorks,
         profiles,
         dailyReports,
+        ...(Array.isArray(adminReports)
+          ? { adminReports: adminReports.filter(isRecord) }
+          : {}),
       },
     },
   }

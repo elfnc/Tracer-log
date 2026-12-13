@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref } from 'vue'
 import { Plus } from '@lucide/vue'
-import type { Work, WorkStatus } from '@/types'
+import { WORK_STATUS_LABELS, type Work, type WorkStatus } from '@/types'
 import WorkCard from '@/components/work/WorkCard.vue'
 
 const props = withDefaults(
@@ -27,12 +27,17 @@ const emit = defineEmits<{
 const isDragOver = ref(false)
 
 const columnTheme: Record<WorkStatus, { dot: string; border: string; count: string }> = {
-  PROGRESS: {
+  TODO: {
+    dot: 'bg-slate-400',
+    border: 'border-t-slate-400',
+    count: 'bg-slate-100/80 text-slate-700 border-slate-200/80 dark:bg-slate-400/15 dark:text-slate-300 dark:border-slate-400/20',
+  },
+  IN_PROGRESS: {
     dot: 'bg-amber-500',
     border: 'border-t-amber-500',
     count: 'bg-amber-100/80 text-amber-800 border-amber-200/80 dark:bg-amber-400/15 dark:text-amber-300 dark:border-amber-400/20',
   },
-  SELESAI: {
+  FINISHED: {
     dot: 'bg-emerald-500',
     border: 'border-t-emerald-500',
     count: 'bg-emerald-100/80 text-emerald-800 border-emerald-200/80 dark:bg-emerald-400/15 dark:text-emerald-300 dark:border-emerald-400/20',
@@ -88,7 +93,7 @@ function onDrop(e: DragEvent) {
       <div class="flex items-center gap-2">
         <span class="size-2.5 rounded-full ring-2 ring-panel" :class="columnTheme[status].dot" />
         <h3 class="text-xs font-bold tracking-wider text-ink uppercase">
-          {{ status }}
+          {{ WORK_STATUS_LABELS[status] }}
         </h3>
         <span
           class="inline-flex items-center justify-center rounded-full border px-2 py-0.5 text-[11px] font-bold tabular-nums"

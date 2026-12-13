@@ -3,8 +3,8 @@ import { ref, reactive, computed, watch, nextTick, onUnmounted } from 'vue'
 import { format } from 'date-fns'
 import { ImagePlus, X, AlertCircle } from '@lucide/vue'
 import { useWorkStore } from '@/stores/workStore'
-import type { DesignType, Work, WorkStatus } from '@/types'
-import { DESIGN_TYPES, WORK_STATUSES } from '@/types'
+import type { DesignType, TaskType, Work, WorkStatus } from '@/types'
+import { DESIGN_TYPES, WORK_STATUSES, WORK_STATUS_LABELS } from '@/types'
 import type { CreateWorkDto } from '@/repositories/workRepository'
 import {
   ALLOWED_IMAGE_TYPES,
@@ -41,6 +41,8 @@ const showCustomerHistory = ref(false)
 const showDescHistory = ref(false)
 
 const form = reactive<{
+  taskType: TaskType
+  title: string
   designType: DesignType
   rNumber: string
   customer: string
@@ -49,16 +51,21 @@ const form = reactive<{
   description: string
   notes: string
 }>({
+  taskType: 'design',
+  title: '',
   designType: 'R',
   rNumber: '',
   customer: '',
-  status: 'PROGRESS',
+  status: 'TODO',
   workDate: format(new Date(), 'yyyy-MM-dd'),
   description: '',
   notes: '',
 })
 
+const statusOptions = WORK_STATUSES.map((s) => ({ value: s, label: WORK_STATUS_LABELS[s] }))
+
 const errors = reactive<{
+  title?: string
   rNumber?: string
   customer?: string
   workDate?: string
@@ -135,22 +142,27 @@ onUnmounted(() => {
 
 function initForm() {
   if (props.initialData) {
+    form.taskType = props.initialData.taskType || 'design'
+    form.title = props.initialData.title || ''
     form.designType = props.initialData.designType || 'R'
     form.rNumber = props.initialData.rNumber || ''
     form.customer = props.initialData.customer || ''
-    form.status = props.initialData.status || 'PROGRESS'
+    form.status = props.initialData.status || 'TODO'
     form.workDate = props.initialData.workDate || format(new Date(), 'yyyy-MM-dd')
     form.description = props.initialData.description || ''
     form.notes = props.initialData.notes || ''
   } else {
+    form.taskType = 'design'
+    form.title = ''
     form.designType = 'R'
     form.rNumber = ''
     form.customer = ''
-    form.status = 'PROGRESS'
+    form.status = 'TODO'
     form.workDate = format(new Date(), 'yyyy-MM-dd')
     form.description = ''
     form.notes = ''
   }
+  errors.title = undefined
   errors.rNumber = undefined
   errors.customer = undefined
   errors.workDate = undefined
@@ -209,18 +221,26 @@ function removeFile(index: number) {
 
 function validate(): boolean {
   let valid = true
+  errors.title = undefined
   errors.rNumber = undefined
   errors.customer = undefined
   errors.workDate = undefined
 
-  if (!form.rNumber.trim()) {
-    errors.rNumber = 'Nomor design wajib diisi'
-    valid = false
-  }
+  if (form.taskType === 'design') {
+    if (!form.rNumber.trim()) {
+      errors.rNumber = 'Nomor design wajib diisi'
+      valid = false
+    }
 
-  if (!form.customer.trim()) {
-    errors.customer = 'Nama customer wajib diisi'
-    valid = false
+    if (!form.customer.trim()) {
+      errors.customer = 'Nama customer wajib diisi'
+      valid = false
+    }
+  } else {
+    if (!form.title.trim()) {
+      errors.title = 'Judul task wajib diisi'
+      valid = false
+    }
   }
 
   if (!form.workDate) {
@@ -237,8 +257,10 @@ function handleSubmit(addMore = false) {
   emit(
     'submit',
     {
-      designType: form.designType,
-      rNumber: form.rNumber.trim(),
+      taskType: form.taskType,
+      title: form.title.trim(),
+      designType: form.taskType === 'design' ? form.designType : undefined,
+      rNumber: form.taskType === 'design' ? form.rNumber.trim() : '',
       customer: form.customer.trim(),
       status: form.status,
       workDate: form.workDate,
@@ -250,10 +272,12 @@ function handleSubmit(addMore = false) {
   )
 
   if (addMore) {
+    form.title = ''
     form.rNumber = ''
     form.customer = ''
     form.description = ''
     form.notes = ''
+    errors.title = undefined
     errors.rNumber = undefined
     errors.customer = undefined
     clearFiles()
@@ -266,8 +290,39 @@ function handleSubmit(addMore = false) {
 
 <template>
   <form ref="formRef" class="space-y-4" @submit.prevent="handleSubmit(false)">
-    <!-- Radio Group Horizontal Kategori Design -->
+    <!-- Jenis Task Selector -->
     <div class="space-y-1.5">
+      <label class="block text-xs font-medium text-ink-secondary">Jenis Task</label>
+      <div class="inline-flex rounded-[8px] border border-line bg-panel-elevated/60 p-1">
+        <button
+          type="button"
+          class="rounded-[6px] px-3 py-1 text-xs font-semibold transition-colors cursor-pointer"
+          :class="
+            form.taskType === 'design'
+              ? 'bg-primary text-[var(--on-primary)] shadow-2xs'
+              : 'text-ink-secondary hover:text-ink'
+          "
+          @click="form.taskType = 'design'"
+        >
+          Design Task
+        </button>
+        <button
+          type="button"
+          class="rounded-[6px] px-3 py-1 text-xs font-semibold transition-colors cursor-pointer"
+          :class="
+            form.taskType === 'general'
+              ? 'bg-primary text-[var(--on-primary)] shadow-2xs'
+              : 'text-ink-secondary hover:text-ink'
+          "
+          @click="form.taskType = 'general'"
+        >
+          General Task
+        </button>
+      </div>
+    </div>
+
+    <!-- Radio Group Horizontal Kategori Design (Design Task only) -->
+    <div v-if="form.taskType === 'design'" class="space-y-1.5">
       <label class="block text-xs font-medium text-ink-secondary">
         Kategori Design <span class="text-[var(--danger)]">*</span>
       </label>
@@ -290,10 +345,19 @@ function handleSubmit(addMore = false) {
 
     <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
       <BaseInput
+        v-if="form.taskType === 'design'"
         v-model="form.rNumber"
         :label="`Nomor Design (${form.designType}-)`"
         placeholder="Contoh: 2610240"
         :error="errors.rNumber"
+        required
+      />
+      <BaseInput
+        v-else
+        v-model="form.title"
+        label="Judul Task"
+        placeholder="Contoh: Rapikan arsip folder produksi"
+        :error="errors.title"
         required
       />
 
@@ -306,10 +370,10 @@ function handleSubmit(addMore = false) {
       >
         <BaseInput
           v-model="form.customer"
-          label="Nama Pelanggan (Customer)"
+          :label="form.taskType === 'design' ? 'Nama Pelanggan (Customer)' : 'Customer / Terkait (Opsional)'"
           placeholder="Contoh: GIS"
           :error="errors.customer"
-          required
+          :required="form.taskType === 'design'"
         />
         <div
           v-if="showCustomerHistory && filteredCustomerHistory.length > 0"
@@ -335,7 +399,7 @@ function handleSubmit(addMore = false) {
       <BaseSelect
         v-model="form.status"
         label="Status Pengerjaan"
-        :options="WORK_STATUSES"
+        :options="statusOptions"
         required
       />
 

@@ -28,10 +28,11 @@ export const useWorkStore = defineStore('work', () => {
     const targetDate = selectedDate.value
 
     return works.value.filter((w) => {
-      // 1. Filter pencarian No. Design atau Customer
+      // 1. Filter pencarian Judul, No. Design, atau Customer
       if (q) {
         const prefix = (w.designType || 'R').toLowerCase()
         const matchSearch =
+          (w.title || '').toLowerCase().includes(q) ||
           w.rNumber.toLowerCase().includes(q) ||
           w.customer.toLowerCase().includes(q) ||
           `${prefix}-${w.rNumber}`.toLowerCase().includes(q) ||
@@ -40,10 +41,10 @@ export const useWorkStore = defineStore('work', () => {
       }
 
       // 2. Filter Tanggal & Status untuk Kanban:
-      //    - SELESAI hanya tampil pada tanggal terpilih
-      //    - PROGRESS tetap tampil jika workDate <= tanggal terpilih
+      //    - FINISHED hanya tampil pada tanggal terpilih
+      //    - TODO & IN_PROGRESS tetap tampil jika workDate <= tanggal terpilih
       if (targetDate) {
-        const isCompleted = w.status === 'SELESAI'
+        const isCompleted = w.status === 'FINISHED'
         if (isCompleted) {
           return w.workDate === targetDate
         }
@@ -56,8 +57,9 @@ export const useWorkStore = defineStore('work', () => {
 
   const worksByStatus = computed(() => {
     const groups: Record<WorkStatus, Work[]> = {
-      PROGRESS: [],
-      SELESAI: [],
+      TODO: [],
+      IN_PROGRESS: [],
+      FINISHED: [],
     }
 
     filteredWorks.value.forEach((w) => {
@@ -72,11 +74,13 @@ export const useWorkStore = defineStore('work', () => {
   const todayStats = computed(() => {
     const list = todayWorks.value
     const total = list.length
-    const selesai = list.filter((w) => w.status === 'SELESAI').length
-    const progress = list.filter((w) => w.status === 'PROGRESS').length
+    const todo = list.filter((w) => w.status === 'TODO').length
+    const progress = list.filter((w) => w.status === 'IN_PROGRESS').length
+    const selesai = list.filter((w) => w.status === 'FINISHED').length
 
     return {
       total,
+      todo,
       selesai,
       progress,
     }

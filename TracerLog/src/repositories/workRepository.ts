@@ -1,8 +1,10 @@
 import { db } from '@/db'
-import type { DesignType, Work, WorkStatus } from '@/types'
+import type { DesignType, TaskType, Work, WorkStatus } from '@/types'
 import { capitalizeIfAllLowercase, toTitleCaseIfAllLowercase } from '@/utils/textFormatter'
 
 export interface CreateWorkDto {
+  taskType?: TaskType
+  title?: string
   designType?: DesignType
   rNumber: string
   customer: string
@@ -13,6 +15,8 @@ export interface CreateWorkDto {
 }
 
 export interface UpdateWorkDto {
+  taskType?: TaskType
+  title?: string
   designType?: DesignType
   rNumber?: string
   customer?: string
@@ -37,14 +41,20 @@ export const workRepository = {
 
   async create(dto: CreateWorkDto): Promise<Work> {
     const now = new Date().toISOString()
-    const cleanRNumber = dto.rNumber.trim().replace(/^[RSD][-#]?\s*/i, '')
+    const taskType: TaskType = dto.taskType ?? 'design'
+    const cleanRNumber =
+      taskType === 'design'
+        ? dto.rNumber.trim().replace(/^[RSD][-#]?\s*/i, '')
+        : dto.rNumber.trim()
 
     const newWork: Work = {
       id: crypto.randomUUID(),
-      designType: dto.designType || 'R',
+      taskType,
+      title: capitalizeIfAllLowercase(dto.title || ''),
+      designType: taskType === 'design' ? dto.designType || 'R' : undefined,
       rNumber: cleanRNumber,
-      customer: toTitleCaseIfAllLowercase(dto.customer),
-      status: dto.status,
+      customer: dto.customer.trim() ? toTitleCaseIfAllLowercase(dto.customer) : '',
+      status: dto.status ?? 'TODO',
       description: capitalizeIfAllLowercase(dto.description || ''),
       notes: (dto.notes || '').trim(),
       workDate: dto.workDate,
@@ -61,15 +71,30 @@ export const workRepository = {
     if (!existing) return undefined
 
     const now = new Date().toISOString()
+    const nextTaskType: TaskType = dto.taskType ?? existing.taskType ?? 'design'
     const cleanRNumber =
-      dto.rNumber !== undefined ? dto.rNumber.trim().replace(/^[RSD][-#]?\s*/i, '') : existing.rNumber
+      dto.rNumber !== undefined
+        ? nextTaskType === 'design'
+          ? dto.rNumber.trim().replace(/^[RSD][-#]?\s*/i, '')
+          : dto.rNumber.trim()
+        : existing.rNumber
 
     const updatedWork: Work = {
       ...existing,
-      designType: dto.designType ?? existing.designType ?? 'R',
+      taskType: nextTaskType,
+      title:
+        dto.title !== undefined
+          ? capitalizeIfAllLowercase(dto.title)
+          : (existing.title ?? ''),
+      designType:
+        nextTaskType === 'design' ? (dto.designType ?? existing.designType ?? 'R') : undefined,
       rNumber: cleanRNumber,
       customer:
-        dto.customer !== undefined ? toTitleCaseIfAllLowercase(dto.customer) : existing.customer,
+        dto.customer !== undefined
+          ? dto.customer.trim()
+            ? toTitleCaseIfAllLowercase(dto.customer)
+            : ''
+          : existing.customer,
       status: dto.status ?? existing.status,
       description:
         dto.description !== undefined
