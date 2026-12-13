@@ -53,20 +53,20 @@ Menggabungkan **Task Management (Kanban)** dan **Live Daily Report** dalam satu 
   R-2611219 / KHARISMA / Mengerjakan Produksi Rotary / Selesai
   S-2611220 / ANEKA / Progress
   ```
-  * Mendukung prefix kategori **Rotary (`R-`)**, **Sublim (`S-`)**, dan **Digital (`D-`)**.
+  * Mendukung prefix kategori **Rotary (`R-`)**, **Sublim (`S-`)**, dan **Direct (`D-`)**.
   * Mendukung **Slot Waktu 24 Jam** opsional, **1-Klik Salin Laporan**, **Kirim ke WhatsApp**, dan arsip **Riwayat Laporan Tersimpan**.
 * **Kartu Gambar PNG (Landscape 800px, Tinggi Adaptif)**:
   * Tersedia **3 pilihan tema** di live preview: **Pearl Glass**, **Clean Korporat**, dan **Clean Colorful**.
   * **Preview Ukuran Penuh (PNG)**: Otomatis merender gambar PNG resolusi tinggi (`pixelRatio: 2`) dengan tombol **Copy Gambar** (clipboard), **Download PNG** (`dailylog-report-YYYY-MM-DD.png`), dan **Share WhatsApp** (Web Share API dengan fallback download PNG).
 
-### 6. 🗄️ Work History, Admin Report & Settings
+### 6. 🗄️ Work History & Settings
 * **Work History (`/history`)**: Arsip lengkap seluruh pekerjaan dengan pencarian, filter status, dan filter rentang tanggal.
-* **Admin Report (`/admin-report`)**: Fondasi modul laporan admin (dalam tahap pengembangan menuju *Manual Map Report Management & Generator*).
 * **Settings (`/settings`)**: Pengaturan profil karyawan dengan live preview header laporan, serta fitur **Backup & Restore JSON** (mode *Merge* atau *Replace*).
+* *(Catatan: Modul **Admin Report** telah dipisahkan ke project standalone **RekapIn** agar DailyLog tetap fokus pada personal worklog & laporan harian desainer.)*
 
 ### 7. 🎨 Sistem Desain & Navigasi Topbar
 * **Warm Creative Workspace + Hybrid Glass**: Latar krem hangat (`#FAF7F2`) dengan aksen indigo (`#5B4BDB`) & kuning hangat (`#F5C84B`) pada Light Mode, serta Warm Charcoal (`#1C1815` / `#8B7DF5`) pada Dark Mode.
-* **Topbar Navigation**: Header sticky horizontal dengan menu `Dashboard`, `Workspace`, `Work History`, `Admin Report`, switch tema Light/Dark, profil pill, dan menu dropdown responsif untuk mobile.
+* **Topbar Navigation**: Header sticky horizontal dengan menu `Dashboard`, `Workspace`, `Work History`, switch tema Light/Dark, profil pill, dan menu dropdown responsif untuk mobile.
 
 ---
 
