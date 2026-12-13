@@ -1,19 +1,11 @@
 import Dexie, { type EntityTable } from 'dexie'
 import type { Work, Profile, DailyReport, WorkAttachment } from '@/types'
-import type {
-  AdminReport,
-  AdminReportAttachment,
-} from '@/modules/admin-report/types/admin-report.types'
-import type { DesignMatchingReport } from '@/modules/admin-report/types/design-matching.types'
 
 export class TracerLogDatabase extends Dexie {
   works!: EntityTable<Work, 'id'>
   profiles!: EntityTable<Profile, 'id'>
   dailyReports!: EntityTable<DailyReport, 'id'>
-  adminReports!: EntityTable<AdminReport, 'id'>
   workAttachments!: EntityTable<WorkAttachment, 'id'>
-  adminReportAttachments!: EntityTable<AdminReportAttachment, 'id'>
-  designMatchingReports!: EntityTable<DesignMatchingReport, 'id'>
 
   constructor() {
     super('tracerlog_db')
@@ -135,6 +127,17 @@ export class TracerLogDatabase extends Dexie {
       workAttachments: 'id, workId, createdAt',
       adminReportAttachments: 'id, reportId, createdAt',
       designMatchingReports: 'id, reportDate, createdAt, updatedAt',
+    })
+
+    // v9: drop tabel admin setelah modul Admin dipisahkan ke project standalone AdminLog
+    this.version(9).stores({
+      works: 'id, rNumber, customer, status, workDate, createdAt, updatedAt',
+      profiles: 'id',
+      dailyReports: 'id, reportDate, createdAt',
+      workAttachments: 'id, workId, createdAt',
+      adminReports: null,
+      adminReportAttachments: null,
+      designMatchingReports: null,
     })
   }
 }
