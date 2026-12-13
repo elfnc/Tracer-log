@@ -28,6 +28,8 @@ export interface Profile {
   name: string
   division: string
   position: string
+  pinHash?: string
+  pinSalt?: string
 }
 
 export interface DailyReport {

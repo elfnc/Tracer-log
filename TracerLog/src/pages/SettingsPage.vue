@@ -13,7 +13,9 @@ import {
   Upload,
   HardDriveDownload,
   AlertTriangle,
+  Lock,
 } from '@lucide/vue'
+import PinLockScreen from '@/components/auth/PinLockScreen.vue'
 import { format, parseISO } from 'date-fns'
 import { id as idLocale } from 'date-fns/locale'
 import { useProfileStore } from '@/stores/profileStore'
@@ -34,6 +36,7 @@ import BaseInput from '@/components/ui/BaseInput.vue'
 import BaseModal from '@/components/ui/BaseModal.vue'
 
 const profileStore = useProfileStore()
+const isChangingPin = ref(false)
 const workStore = useWorkStore()
 const reportStore = useReportStore()
 const { isDark, toggle } = useTheme()
@@ -328,6 +331,55 @@ function formatBackupDate(isoStr: string): string {
             </BaseButton>
           </div>
         </div>
+
+        <!-- PIN Security Card -->
+        <div class="glass-card rounded-[10px] p-5 space-y-4">
+          <div class="flex items-center gap-2.5 pb-3 border-b border-line">
+            <div class="flex size-8 items-center justify-center rounded-[6px] bg-primary-light text-primary">
+              <Lock class="size-4.5" />
+            </div>
+            <div>
+              <h2 class="text-sm font-semibold text-ink">Kunci Layar PIN</h2>
+              <p class="text-xs text-muted">
+                PIN 6 digit tersimpan aman (PBKDF2 hash + salt) di tabel profil lokal
+              </p>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div class="space-y-0.5">
+              <p class="text-xs font-semibold text-ink">
+                Status: {{ profileStore.hasPin ? 'PIN Aktif' : 'Belum Diatur' }}
+              </p>
+              <p class="text-xs text-muted">
+                Ubah PIN keamanan 6 digit atau kunci layar sekarang juga.
+              </p>
+            </div>
+
+            <div class="flex items-center gap-2">
+              <BaseButton size="sm" variant="secondary" @click="profileStore.lockScreen()">
+                <Lock class="size-3.5 mr-1.5" />
+                <span>Kunci Layar</span>
+              </BaseButton>
+              <BaseButton size="sm" variant="primary" @click="isChangingPin = true">
+                <span>Ubah PIN</span>
+              </BaseButton>
+            </div>
+          </div>
+        </div>
+
+        <PinLockScreen
+          v-if="isChangingPin"
+          :force-setup="true"
+          :allow-cancel="true"
+          @unlocked="
+            () => {
+              isChangingPin = false
+              showToast('PIN 6 digit berhasil diperbarui!')
+            }
+          "
+          @cancel="isChangingPin = false"
+        />
 
         <!-- Backup & Restore Data JSON Card -->
         <div class="glass-card rounded-[10px] p-5 space-y-4">

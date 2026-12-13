@@ -7,6 +7,7 @@ import {
   capitalizeIfAllLowercase,
 } from '../src/utils/textFormatter.ts'
 import type { Work, Profile } from '../src/types/index.ts'
+import { createPinCredentials, isValidPinFormat, verifyPin } from '../src/utils/pinCrypto.ts'
 
 console.log('🧪 Starting Critical Validation & Unit Tests for Day 6...\n')
 
@@ -363,6 +364,22 @@ console.log('🧪 Starting Critical Validation & Unit Tests for Day 6...\n')
   assert.strictEqual(toTitleCaseIfAllLowercase('KHARISMA'), 'KHARISMA')
   assert.strictEqual(toTitleCaseIfAllLowercase('GIS'), 'GIS')
   console.log('  ✅ Passed: Lowercase strings capitalized, existing casing preserved.')
+}
+
+// 10. Test 6-Digit PIN Hash + Salt Verification
+{
+  console.log('\nTest 10: 6-digit PIN hash & salt verification...')
+  assert.strictEqual(isValidPinFormat('123456'), true)
+  assert.strictEqual(isValidPinFormat('12345'), false)
+  assert.strictEqual(isValidPinFormat('12345a'), false)
+
+  const cred1 = await createPinCredentials('123456')
+  const cred2 = await createPinCredentials('123456')
+  assert.notStrictEqual(cred1.pinSalt, cred2.pinSalt)
+  assert.notStrictEqual(cred1.pinHash, cred2.pinHash)
+  assert.strictEqual(await verifyPin('123456', cred1.pinHash, cred1.pinSalt), true)
+  assert.strictEqual(await verifyPin('654321', cred1.pinHash, cred1.pinSalt), false)
+  console.log('  ✅ Passed: PIN PBKDF2 hash + unique salt verified.')
 }
 
 console.log('\n🎉 ALL CRITICAL VALIDATIONS AND UNIT TESTS PASSED!')

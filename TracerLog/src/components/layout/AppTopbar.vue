@@ -6,6 +6,7 @@ import {
   Columns3,
   History,
   LayoutDashboard,
+  Lock,
   Menu,
   Moon,
   Settings,
@@ -74,6 +75,16 @@ const navItems = [
 
       <!-- Right Utilities -->
       <div class="flex items-center gap-1.5 sm:gap-2">
+        <button
+          type="button"
+          title="Kunci Layar"
+          aria-label="Kunci Layar"
+          class="flex size-9 items-center justify-center rounded-[8px] border border-transparent text-ink-secondary transition-colors hover:border-line hover:bg-panel-elevated hover:text-ink cursor-pointer"
+          @click="profileStore.lockScreen()"
+        >
+          <Lock class="size-4.5" />
+        </button>
+
         <button
           type="button"
           :title="isDark ? 'Beralih ke Mode Terang' : 'Beralih ke Mode Gelap'"
