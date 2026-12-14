@@ -1,3 +1,6 @@
+export type TaskType = 'design' | 'general'
+export type ReportTaskFilter = 'design' | 'general' | 'all'
+
 export type DesignType = 'R' | 'S' | 'D'
 
 export const DESIGN_TYPES: { label: string; value: DesignType; desc: string }[] = [
@@ -6,13 +9,21 @@ export const DESIGN_TYPES: { label: string; value: DesignType; desc: string }[] 
   { label: 'Direct', value: 'D', desc: 'Direct Printing' },
 ]
 
-export type WorkStatus = 'PROGRESS' | 'SELESAI'
+export type WorkStatus = 'TODO' | 'IN_PROGRESS' | 'FINISHED'
 
-export const WORK_STATUSES: WorkStatus[] = ['PROGRESS', 'SELESAI']
+export const WORK_STATUSES: WorkStatus[] = ['TODO', 'IN_PROGRESS', 'FINISHED']
+
+export const WORK_STATUS_LABELS: Record<WorkStatus, string> = {
+  TODO: 'Belum dimulai',
+  IN_PROGRESS: 'Progress',
+  FINISHED: 'Selesai',
+}
 
 export interface Work {
   id: string
-  designType?: DesignType // 'R' | 'S' | 'D' (default 'R' untuk data lama)
+  taskType?: TaskType // 'design' | 'general' (default 'design' untuk data lama)
+  title?: string // judul untuk general task
+  designType?: DesignType // 'R' | 'S' | 'D' (default 'R' untuk design task)
   rNumber: string
   customer: string
   status: WorkStatus
@@ -49,31 +60,3 @@ export interface WorkAttachment {
   size: number
   createdAt: string // ISO
 }
-
-export type ReportImageTheme = 'pearl-glass' | 'clean-corporate' | 'clean-colorful'
-
-export const REPORT_IMAGE_THEMES: {
-  id: ReportImageTheme
-  label: string
-  desc: string
-  swatches: [string, string, string]
-}[] = [
-  {
-    id: 'pearl-glass',
-    label: 'Pearl Glass',
-    desc: 'Pastel lembut & glassmorphism',
-    swatches: ['#9ADBE8', '#CDBDF4', '#5B5BD6'],
-  },
-  {
-    id: 'clean-corporate',
-    label: 'Clean Korporat',
-    desc: 'Rapi dengan shape geometris',
-    swatches: ['#F8FAFC', '#1E3A8A', '#2563EB'],
-  },
-  {
-    id: 'clean-colorful',
-    label: 'Clean Colorful',
-    desc: 'Ceria dengan ornamen background',
-    swatches: ['#FFFDF9', '#FB7185', '#38BDF8'],
-  },
-]

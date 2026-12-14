@@ -6,6 +6,7 @@ export class TracerLogDatabase extends Dexie {
   profiles!: EntityTable<Profile, 'id'>
   dailyReports!: EntityTable<DailyReport, 'id'>
   workAttachments!: EntityTable<WorkAttachment, 'id'>
+  adminReports!: EntityTable<Record<string, unknown>, 'id'>
 
   constructor() {
     super('tracerlog_db')
@@ -129,16 +130,53 @@ export class TracerLogDatabase extends Dexie {
       designMatchingReports: 'id, reportDate, createdAt, updatedAt',
     })
 
-    // v9: drop tabel admin setelah modul Admin dipisahkan ke project standalone AdminLog
+    // v9: pertahankan tabel admin sementara agar user yang belum export JSON masih bisa backup ke RekapIn
     this.version(9).stores({
       works: 'id, rNumber, customer, status, workDate, createdAt, updatedAt',
       profiles: 'id',
       dailyReports: 'id, reportDate, createdAt',
       workAttachments: 'id, workId, createdAt',
-      adminReports: null,
-      adminReportAttachments: null,
-      designMatchingReports: null,
+      adminReports: 'id, startDate, endDate, createdAt, updatedAt',
+      adminReportAttachments: 'id, reportId, createdAt',
+      designMatchingReports: 'id, reportDate, createdAt, updatedAt',
     })
+
+    // v10: Universal Task Management (taskType, title, status TODO / IN_PROGRESS / FINISHED)
+    this.version(10)
+      .stores({
+        works: 'id, taskType, rNumber, customer, status, workDate, createdAt, updatedAt',
+        profiles: 'id',
+        dailyReports: 'id, reportDate, createdAt',
+        workAttachments: 'id, workId, createdAt',
+        adminReports: 'id, startDate, endDate, createdAt, updatedAt',
+        adminReportAttachments: 'id, reportId, createdAt',
+        designMatchingReports: 'id, reportDate, createdAt, updatedAt',
+      })
+      .upgrade((tx) => {
+        return tx
+          .table('works')
+          .toCollection()
+          .modify((work: Record<string, unknown>) => {
+            if (work.taskType !== 'design' && work.taskType !== 'general') {
+              work.taskType = 'design'
+            }
+            if (typeof work.title !== 'string') {
+              work.title = ''
+            }
+            const rawStatus = String(work.status || '')
+            if (rawStatus === 'SELESAI' || rawStatus === 'REVISI SELESAI' || rawStatus === 'FINISHED') {
+              work.status = 'FINISHED'
+            } else if (
+              rawStatus === 'PROGRESS' ||
+              rawStatus === 'REVISI PROGRESS' ||
+              rawStatus === 'IN_PROGRESS'
+            ) {
+              work.status = 'IN_PROGRESS'
+            } else if (rawStatus !== 'TODO') {
+              work.status = 'TODO'
+            }
+          })
+      })
   }
 }
 

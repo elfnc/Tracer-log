@@ -17,7 +17,7 @@ import { format, parseISO, isWithinInterval, subDays, startOfMonth, endOfMonth }
 import { id as idLocale } from 'date-fns/locale'
 import { useWorkStore } from '@/stores/workStore'
 import type { Work } from '@/types'
-import { WORK_STATUSES } from '@/types'
+import { WORK_STATUS_LABELS, WORK_STATUSES } from '@/types'
 import type { CreateWorkDto } from '@/repositories/workRepository'
 import { attachmentRepository } from '@/repositories/attachmentRepository'
 import BaseButton from '@/components/ui/BaseButton.vue'
@@ -58,10 +58,11 @@ const filteredWorks = computed(() => {
   const now = new Date()
 
   return workStore.works.filter((w) => {
-    // 1. Search Query filter (No. Design or Customer)
+    // 1. Search Query filter (Judul, No. Design, or Customer)
     if (q) {
       const prefix = (w.designType || 'R').toLowerCase()
       const matchR =
+        (w.title || '').toLowerCase().includes(q) ||
         w.rNumber.toLowerCase().includes(q) ||
         `${prefix}-${w.rNumber}`.toLowerCase().includes(q) ||
         `r#${w.rNumber}`.toLowerCase().includes(q)
@@ -130,7 +131,11 @@ async function handleCreateWork(dto: CreateWorkDto, files: File[], addMore = fal
   if (!addMore) {
     isAddModalOpen.value = false
   }
-  showToast(`Pekerjaan ${dto.designType || 'R'}-${dto.rNumber} berhasil ditambahkan.`)
+  const label =
+    dto.taskType === 'general'
+      ? dto.title || 'Task Umum'
+      : `${dto.designType || 'R'}-${dto.rNumber}`
+  showToast(`Pekerjaan ${label} berhasil ditambahkan.`)
 }
 
 function formatDateDisplay(dateStr: string) {
@@ -221,7 +226,7 @@ function formatTimeDisplay(isoStr?: string) {
             class="w-full appearance-none rounded-[6px] border border-line bg-app px-3 py-2 text-xs text-ink focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20 transition-colors cursor-pointer dark:[color-scheme:dark]"
           >
             <option value="ALL">Semua Status</option>
-            <option v-for="s in WORK_STATUSES" :key="s" :value="s">{{ s }}</option>
+            <option v-for="s in WORK_STATUSES" :key="s" :value="s">{{ WORK_STATUS_LABELS[s] }}</option>
           </select>
           <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center px-2.5 text-muted">
             <SlidersHorizontal class="size-3.5" />
@@ -325,14 +330,18 @@ function formatTimeDisplay(isoStr?: string) {
               class="group transition-colors hover:bg-primary-light/25 cursor-pointer"
               @click="openDetail(work)"
             >
-              <!-- 1. No. Design -->
+              <!-- 1. Judul / No. Design -->
               <td class="py-3.5 px-4 font-semibold text-ink group-hover:text-primary transition-colors whitespace-nowrap">
-                {{ work.designType || 'R' }}-{{ work.rNumber }}
+                {{
+                  work.taskType === 'general'
+                    ? work.title || work.rNumber || 'Task Umum'
+                    : `${work.designType || 'R'}-${work.rNumber}`
+                }}
               </td>
 
               <!-- 2. Customer -->
               <td class="py-3.5 px-4 font-medium text-ink-secondary whitespace-nowrap">
-                {{ work.customer }}
+                {{ work.customer || '-' }}
               </td>
 
               <!-- 3. Deskripsi Pekerjaan -->

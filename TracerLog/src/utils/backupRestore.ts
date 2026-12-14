@@ -9,10 +9,11 @@ export type { BackupPayload, BackupValidationResult, RestoreMode } from './backu
  * Mengambil seluruh data aplikasi dari IndexedDB untuk dibackup.
  */
 export async function createBackupPayload(): Promise<BackupPayload> {
-  const [works, profiles, dailyReports] = await Promise.all([
+  const [works, profiles, dailyReports, adminReports] = await Promise.all([
     db.works.toArray(),
     db.profiles.toArray(),
     db.dailyReports.toArray(),
+    db.adminReports.toArray().catch(() => []),
   ])
 
   return {
@@ -23,6 +24,7 @@ export async function createBackupPayload(): Promise<BackupPayload> {
       works,
       profiles,
       dailyReports,
+      ...(adminReports.length > 0 ? { adminReports } : {}),
     },
   }
 }
@@ -51,7 +53,7 @@ export function downloadBackupJson(payload: BackupPayload): string {
  * Memulihkan data backup ke IndexedDB secara atomik dalam satu transaksi.
  */
 export async function restoreBackup(payload: BackupPayload, mode: RestoreMode): Promise<void> {
-  await db.transaction('rw', [db.works, db.profiles, db.dailyReports], async () => {
+  await db.transaction('rw', [db.works, db.profiles, db.dailyReports, db.adminReports], async () => {
     if (mode === 'replace') {
       await Promise.all([db.works.clear(), db.profiles.clear(), db.dailyReports.clear()])
     }
@@ -64,6 +66,9 @@ export async function restoreBackup(payload: BackupPayload, mode: RestoreMode): 
     }
     if (payload.data.dailyReports.length > 0) {
       await db.dailyReports.bulkPut(payload.data.dailyReports)
+    }
+    if (payload.data.adminReports && payload.data.adminReports.length > 0) {
+      await db.adminReports.bulkPut(payload.data.adminReports)
     }
   })
 }
